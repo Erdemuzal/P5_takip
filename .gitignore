@@ -1,0 +1,18 @@
+# Sanal ortam ve Python önbelleği
+venv/
+__pycache__/
+*.pyc
+
+# Editör ayarları
+.vscode/
+
+# Videolar ve çıktılar GitHub'a yüklenmez (klasörler .gitkeep ile korunur)
+videolar/*
+!videolar/.gitkeep
+ciktilar/*
+!ciktilar/.gitkeep
+
+# Video dosyaları (her yerde)
+*.mp4
+*.avi
+*.mov
