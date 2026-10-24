@@ -1,4 +1,4 @@
-opencv-contrib-python
-numpy
-pandas
-matplotlib
+opencv-contrib-python==5.0.0.93
+numpy==2.5.4
+pandas==3.1.0
+matplotlib==3.11.2
