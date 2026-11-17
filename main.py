@@ -1,72 +1,140 @@
 """
 main.py - Uygulamanın giriş noktası
 ===================================
-Sorumlu: 4. kişi (GUI ve entegrasyon)
 
 Amaç:
-    Diğer modülleri (video_giris, tracker, analiz, rapor) birleştirerek
-    videoda seçilen hedefi takip etmek, sonucu ekranda göstermek ve
-    CSV / video olarak kaydetmek.
+    Uygulamayı başlatmak. İki çalışma biçimi vardır:
 
-Çalıştırma:
-    python main.py
+    1) Grafik arayüz (argüman verilmezse):
+           python main.py
 
-Klavye kontrolleri (OpenCV penceresinde):
-    r      -> ROI seç (hedefi yeniden seç, tracker yeniden başlatılır)
-    space  -> durdur / devam
-    q      -> çık (kayıtlar kaydedilir)
+    2) Komut satırı modu (--video verilirse):
+           python main.py --video videolar/S1_normal_01.mp4 --tracker CSRT
+                          --roi 100,80,60,90 --cikti ciktilar [--kalman] [--gostermeden]
+
+       --roi verilmezse hedef, açılan OpenCV penceresinde fareyle seçilir.
+       Takip sırasında pencerede:  boşluk = durdur/devam,  q = çık.
+
+Komut satırı modunun çıktıları (--cikti klasörüne):
+    <video>_<TRACKER>.csv          takip tablosu (ortak format)
+    <video>_<TRACKER>_olaylar.csv  kayıp / yeniden görünme / yeniden tespit olayları
+    <video>_<TRACKER>_rota.png     rota grafiği
+    <video>_<TRACKER>_hiz.png      hız grafiği
+    <video>_<TRACKER>.mp4          üzerine çizim yapılmış video
 """
 
-# import cv2
-# import video_giris
-# import tracker
-# import analiz
-# import rapor
+import argparse
+import os
+import sys
+
+import cv2
+
+import analiz
+import rapor
+import video_giris
+from takip_oturumu import videoyu_isle
+
+
+def argumanlari_oku():
+    """Komut satırı argümanlarını tanımlar ve okur."""
+    ayristirici = argparse.ArgumentParser(
+        description="P5 - Video Tabanlı Kişi/Nesne Takip Modülü. "
+                    "Argüman verilmezse grafik arayüz açılır.")
+    ayristirici.add_argument("--video", help="Takip edilecek video dosyası")
+    ayristirici.add_argument("--tracker", default="CSRT", choices=["CSRT", "KCF"],
+                             help="Kullanılacak tracker (varsayılan: CSRT)")
+    ayristirici.add_argument("--roi", help="Başlangıç kutusu: x,y,w,h (verilmezse fareyle seçilir)")
+    ayristirici.add_argument("--cikti", default="ciktilar", help="Çıktı klasörü (varsayılan: ciktilar)")
+    ayristirici.add_argument("--kalman", action="store_true",
+                             help="Kalman tahmini ve yeniden tespiti aç")
+    ayristirici.add_argument("--gostermeden", action="store_true",
+                             help="Takip penceresini açmadan çalış")
+    return ayristirici.parse_args()
+
+
+def roi_metnini_coz(metin):
+    """ "x,y,w,h" biçimindeki metni (x, y, w, h) tam sayı demetine çevirir.
+
+    Örnek:
+        >>> roi_metnini_coz("100,80,60,90")
+        (100, 80, 60, 90)
+    """
+    parcalar = metin.split(",")
+    if len(parcalar) != 4:
+        raise ValueError("--roi değeri x,y,w,h biçiminde olmalı, örn. 100,80,60,90")
+    return tuple(int(parca) for parca in parcalar)
+
+
+def ilk_kareyi_oku(video_yolu):
+    """Videonun ilk karesini döndürür (ROI seçimi için)."""
+    cap = cv2.VideoCapture(video_yolu)
+    okundu, kare = cap.read()
+    cap.release()
+    if not okundu:
+        raise IOError(f"Videodan kare okunamadı: {video_yolu}")
+    return kare
+
+
+def komut_satiri_modu(args):
+    """Videoyu arayüz olmadan takip eder ve çıktıları kaydeder."""
+    # 1) VİDEO BİLGİSİ
+    bilgi = video_giris.video_bilgisi_oku(args.video)
+    print(f"Video: {args.video}")
+    print(f"  Çözünürlük: {bilgi['genislik']} x {bilgi['yukseklik']}, FPS: {bilgi['fps']:.2f}, "
+          f"Süre: {bilgi['sure_s']:.2f} s, Kare sayısı: {bilgi['kare_sayisi']}")
+
+    # 2) ROI: argümandan al veya fareyle seçtir
+    if args.roi:
+        bbox = roi_metnini_coz(args.roi)
+    else:
+        bbox = video_giris.roi_sec(ilk_kareyi_oku(args.video))
+    if bbox[2] <= 0 or bbox[3] <= 0:
+        print("ROI seçilmedi, çıkılıyor.")
+        return
+
+    # 3) ÇIKTI DOSYA ADLARI
+    video_adi = os.path.splitext(os.path.basename(args.video))[0]
+    on_ek = os.path.join(args.cikti, f"{video_adi}_{args.tracker}")
+    if args.kalman:
+        on_ek += "_kalman"
+
+    # 4) TAKİP (her karede: tracker güncelle -> kayıt oluştur -> çiz -> videoya yaz)
+    oturum, ilk_kare = videoyu_isle(
+        args.video, bbox, tracker_adi=args.tracker, kalman_acik=args.kalman,
+        islenmis_video_yolu=on_ek + ".mp4", goster=not args.gostermeden)
+
+    # 5) ÇIKTILARI KAYDET
+    tablo = oturum.tablo()
+    rapor.csv_kaydet(oturum.kayitlar, on_ek + ".csv")
+    rapor.olaylari_kaydet(oturum.tum_olaylar(), on_ek + "_olaylar.csv")
+    rapor.rota_grafigi(tablo, on_ek + "_rota.png", ilk_kare)
+    rapor.hiz_grafigi(tablo, on_ek + "_hiz.png")
+
+    # 6) ÖZET
+    ozet = analiz.ozet_istatistik(tablo)
+    print(f"Takip tamamlandı ({args.tracker}{', Kalman açık' if args.kalman else ''}).")
+    print(f"  İşlenen kare: {ozet['toplam_kare']}  (OK: {ozet['ok_kare']}, LOST: {ozet['lost_kare']})")
+    print(f"  Kayıp yüzdesi: %{ozet['lost_yuzdesi']}, kayıp olayı sayısı: {ozet['kayip_olay_sayisi']}")
+    print(f"  Ortalama hız: {ozet['ortalama_hiz']} px/s, en yüksek hız: {ozet['maks_hiz']} px/s")
+    print(f"  Toplam yol: {ozet['toplam_yol_px']} px, işlem hızı: {oturum.islem_fps():.1f} kare/s")
+    print(f"  {rapor.KALIBRASYON_NOTU}")
+    print(f"Çıktılar: {on_ek}.csv, _olaylar.csv, _rota.png, _hiz.png, .mp4")
 
 
 def main():
-    """Takip akışını baştan sona çalıştırır."""
-    # TODO (4. kişi): Aşağıdaki adımları sırayla uygula.
+    """Argümanlara göre grafik arayüzü veya komut satırı modunu başlatır."""
+    # Windows konsolunda Türkçe karakterlerin düzgün görünmesi için
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
 
-    # 1) VİDEO AÇ
-    #    - Video yolunu belirle (örn. "videolar/yaya1.mp4"; ileride argüman/GUI).
-    #    - video_giris.video_bilgisi_oku(...) ile fps, genişlik, yükseklik al.
-    #    - cv2.VideoCapture ile videoyu aç, ilk kareyi oku.
+    args = argumanlari_oku()
 
-    # 2) ROI SEÇ
-    #    - bbox = video_giris.roi_sec(ilk_kare)
-
-    # 3) TRACKER BAŞLAT
-    #    - t = tracker.tracker_olustur("CSRT")   # veya "KCF"
-    #    - tracker.tracker_baslat(t, ilk_kare, bbox)
-    #    - Çıktı videosu için: yazici = rapor.video_yazici_olustur(...)
-    #    - kayitlar = [], onceki_kayit = None
-
-    # 4) HER KAREDE GÜNCELLE (döngü)
-    #    - kare oku; video bittiyse döngüden çık.
-    #    - basarili, bbox = tracker.tracker_guncelle(t, kare)
-
-    # 5) KAYIT OLUŞTUR
-    #    - kayit = analiz.kayit_olustur(frame, fps, bbox, onceki_kayit)
-    #    - kayitlar.append(kayit); onceki_kayit = kayit
-
-    # 6) EKRANA ÇİZ
-    #    - OK ise bbox'ı ve merkez noktasını çiz, geçmiş rotayı çizgiyle göster.
-    #    - LOST ise kareye kırmızı "LOST" yaz.
-    #    - Kare no, süre, hız bilgisini yaz; cv2.imshow ile göster;
-    #      yazici.write(kare) ile çıktı videosuna ekle.
-
-    # 7) KLAVYE KONTROLLERİ
-    #    - tus = cv2.waitKey(1) & 0xFF
-    #    - "r": ROI'yi yeniden seç, tracker'ı yeniden oluşturup başlat.
-    #    - " " (space): durdur / devam (duraklatılmışken kare okuma).
-    #    - "q": döngüden çık.
-
-    # 8) CSV / VİDEO KAYDET
-    #    - rapor.csv_kaydet(kayitlar, "ciktilar/<video>_<tracker>.csv")
-    #    - İsteğe bağlı: rota_grafigi, hiz_grafigi, analiz.kayip_olaylari
-    #    - yazici.release(), cap.release(), cv2.destroyAllWindows()
-    raise NotImplementedError
+    if args.video is None:
+        # Argüman yok: grafik arayüzü aç
+        from gui import TakipArayuzu
+        TakipArayuzu().calistir()
+    else:
+        komut_satiri_modu(args)
 
 
 if __name__ == "__main__":
