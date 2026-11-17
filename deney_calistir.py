@@ -24,6 +24,13 @@ Amaç:
     python deney_calistir.py
     python deney_calistir.py --video-kaydet        (işlenmiş videoları da kaydet)
     python deney_calistir.py --filtre S3           (yalnızca adı S3 içeren videolar)
+    python deney_calistir.py --devam               (yalnızca eksik deneyleri çalıştır)
+
+Kaldığı yerden devam (--devam):
+    Takip CSV'si ciktilar/deney/ altında bulunan ve sonucu önceki
+    degerlendirme_sonuclari.csv dosyasında kayıtlı olan deneyler yeniden
+    çalıştırılmaz; önceki sonuç (ölçülen işlem hızı dahil) aynen kullanılır.
+    Özet tablolar, grafikler ve örnek kareler yine tüm deneylerden üretilir.
 """
 
 import argparse
@@ -228,14 +235,22 @@ def ornek_kare_kaydet(deney, frame_no, yol, aciklama):
 def ornek_kareleri_sec(tum_kareler):
     """Her senaryo için bir başarılı ve bir başarısız örnek kare kaydeder.
 
-    Örnekler Kalman'sız yöntemlerden seçilir (önce CSRT, sonra KCF).
+    Örnekler Kalman'sız yöntemlerden seçilir (önce CSRT, sonra KCF). Gerçek
+    videolar (OTB ve kendi çekimler) sentetik videolardan önce denenir.
     Başarılı örnek : IoU >= 0.6 olan karelerden videonun ortasına en yakın olanı.
     Başarısız örnek: GT varken takibin kayıp olduğu, IoU'nun 0.2'nin altına
                      düştüğü veya GT boşken takibin sürdüğü ilk kare.
     """
+    kaynaklar = veri_seti_listesi.kaynak_haritasini_oku()
+
+    def sentetik_mi(deney):
+        return kaynaklar.get(deney["video"]) == "sentetik"
+
     for kod in sorted(veri_seti_listesi.SENARYO_ACIKLAMALARI):
         adaylar = [deney for deney in tum_kareler
                    if deney["video"].upper().startswith(kod) and "Kalman" not in deney["yontem"]]
+        # sorted() sırayı korur: önce gerçek videolar (False), sonra sentetikler (True)
+        adaylar = sorted(adaylar, key=sentetik_mi)
 
         # --- Başarılı örnek ---
         for deney in adaylar:
@@ -273,6 +288,18 @@ def ornek_kareleri_sec(tum_kareler):
 # Ana akış
 # ---------------------------------------------------------------------------
 
+def onceki_sonuclari_oku():
+    """Önceki degerlendirme_sonuclari.csv dosyasını {(video, yontem): satır} olarak okur.
+
+    Dosya yoksa boş sözlük döner (tüm deneyler çalıştırılır).
+    """
+    yol = os.path.join(CIKTI_KLASORU, "degerlendirme_sonuclari.csv")
+    if not os.path.exists(yol):
+        return {}
+    onceki = pd.read_csv(yol)
+    return {(satir["video"], satir["yontem"]): satir.to_dict() for _, satir in onceki.iterrows()}
+
+
 def main():
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")   # Türkçe karakterler için
@@ -282,7 +309,11 @@ def main():
                              help="İşlenmiş videoları da kaydet (daha yavaş)")
     ayristirici.add_argument("--filtre", default="",
                              help="Yalnızca adı bu metni içeren videoları çalıştır")
+    ayristirici.add_argument("--devam", action="store_true",
+                             help="Çıktısı zaten bulunan deneyleri atla, yalnızca eksikleri çalıştır")
     args = ayristirici.parse_args()
+
+    onceki_sonuclar = onceki_sonuclari_oku() if args.devam else {}
 
     for klasor in (DENEY_KLASORU, GRAFIK_KLASORU, ORNEK_KLASORU):
         os.makedirs(klasor, exist_ok=True)
@@ -300,6 +331,17 @@ def main():
             continue
 
         for etiket, tracker_adi, kalman_acik in YONTEMLER:
+            onceki = onceki_sonuclar.get((video_adi, etiket))
+            if onceki is not None and os.path.exists(onceki["takip_csv"]):
+                # Bu deney daha önce tamamlanmış: yeniden çalıştırma, sonucu kullan
+                sonuc = onceki
+                kareler = dogrulama.kare_karsilastir(sonuc["takip_csv"], gt_yolu)
+                print(f"{video_adi:22s} {etiket:12s} (önceki sonuç kullanıldı)")
+                sonuc_listesi.append(sonuc)
+                tum_kareler.append({"video": video_adi, "yontem": etiket,
+                                    "kareler": kareler, "takip_csv": sonuc["takip_csv"]})
+                continue
+
             sonuc, kareler = tek_deney(video_adi, etiket, tracker_adi, kalman_acik,
                                        args.video_kaydet)
             sonuc_listesi.append(sonuc)

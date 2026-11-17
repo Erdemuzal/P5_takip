@@ -340,5 +340,7 @@ def kareye_ciz(kare, kayit, rota, toplam_kare, tahmin_merkezi=None):
     if tahmin_merkezi is not None:
         satirlar.append(("Kalman tahmini gösteriliyor", SARI))
 
-    yazilari_ciz(kare, satirlar)
+    # Yazı boyutu kare genişliğiyle orantılı: 640 px genişlikte yaklaşık 18 px
+    boyut = max(10, round(kare.shape[1] / 36))
+    yazilari_ciz(kare, satirlar, konum=(boyut // 2, boyut // 2), boyut=boyut)
     return kare

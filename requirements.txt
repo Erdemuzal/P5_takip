@@ -2,3 +2,7 @@ opencv-contrib-python==5.0.0.93
 numpy==2.5.4
 pandas==3.1.0
 matplotlib==3.11.2
+pytest==9.2.0
+python-docx==1.2.0
+python-pptx==1.0.2
+pillow==13.0.0

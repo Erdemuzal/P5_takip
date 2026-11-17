@@ -162,7 +162,20 @@ kareden alınır. Çıktılar (`ciktilar/` klasörüne):
 - `ornek_kareler/`: her senaryo için bir başarılı ve bir başarısız örnek
 
 Seçenekler: `--video-kaydet` (işlenmiş videoları da kaydeder),
-`--filtre S3` (yalnızca adı `S3` içeren videolar).
+`--filtre S3` (yalnızca adı `S3` içeren videolar), `--devam` (yalnızca eksik
+deneyleri çalıştırır; çıktısı zaten bulunan deneylerin önceki sonuçlarını
+kullanır; yarıda kalan bir çalıştırmayı sürdürmek veya yeni video eklemek için).
+
+### Ek deney: KCF kayıp eşiği
+
+```powershell
+python kcf_esik_deneyi.py
+```
+
+KCF'yi üç farklı kayıp eşiğinde (`detect_thresh` = 0.5 / 0.3 / 0.0) çalıştırır
+ve eşiğin IoU, track-loss ve yanlış takip üzerindeki etkisini ölçer
+(`ciktilar/kcf_esik_ozeti.csv`, `ciktilar/grafikler/kcf_esik_deneyi.png`).
+Ana deneylerde OpenCV'nin varsayılan değeri (0.5) kullanılır.
 
 Değerlendirme kuralları:
 
@@ -182,6 +195,7 @@ işlem hızı (kare/saniye).
 Deneyler çalıştırıldıktan sonra:
 
 ```powershell
+python kcf_esik_deneyi.py   # (rapordaki ek deney bölümü için)
 python rapor_olustur.py     # rapor/teknik_rapor.docx
 python sunum_olustur.py     # rapor/sunum.pptx
 ```
@@ -212,6 +226,7 @@ P5_takip/
 ├── rapor.py              # CSV, grafikler, kare üzerine çizim, video yazma
 ├── dogrulama.py          # IoU, merkez hatası, değerlendirme, eğriler
 ├── deney_calistir.py     # tüm videolarda deneyler
+├── kcf_esik_deneyi.py    # ek deney: KCF kayıp eşiğinin etkisi
 ├── sentetik_video.py     # sentetik test videoları
 ├── veri_seti_indir.py    # OTB-100 indirme ve dönüştürme
 ├── veri_seti_listesi.py  # veri_seti/liste.csv üretimi
