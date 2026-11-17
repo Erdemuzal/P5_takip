@@ -1,83 +1,236 @@
 # P5 - Video Tabanlı Kişi/Nesne Takip Modülü
 
-EEM474 Görüntü İşleme dersi grup projesi.
+EEM474 Görüntü İşleme dersi dönem projesi.
 
 Python + OpenCV ile bir videoda kullanıcının seçtiği hedef (kişi/nesne)
 **CSRT** veya **KCF** tracker ile kare kare takip edilir. Hedefin rotası,
 piksel tabanlı hızı ve takibin kaybedildiği anlar (track-loss) CSV dosyasına
-kaydedilir; sonuçlar elle etiketlenmiş ground-truth verisiyle doğrulanır.
+kaydedilir; sonuçlar ground-truth (GT) verisiyle doğrulanır.
+
+Öne çıkan özellikler:
+
+- Tkinter arayüzü: video açma, fareyle hedef (ROI) seçme, canlı takip görüntüsü
+- CSRT ve KCF tracker desteği
+- Rota, hız (piksel/saniye) ve track-loss olaylarının kaydı
+- İsteğe bağlı Kalman filtresi tahmini ve şablon eşleştirme ile yeniden tespit
+- Sentetik video üretici, OTB-100 indirici ve elle GT etiketleme aracı
+- IoU, merkez hatası, başarı/hassasiyet eğrileri ile doğrulama
+- Deney sonuçlarından otomatik rapor (docx) ve sunum (pptx) taslağı
+
+> **Not:** Kamera kalibre edilmediği için hız fiziksel birim (m/s) değil,
+> **piksel/saniye** cinsindendir.
 
 ## Kurulum
 
-Python **3.11** önerilir.
+Windows + PowerShell için:
 
-```bash
-git clone <depo-linki>
+```powershell
+git clone https://github.com/Erdemuzal/P5_takip.git
 cd P5_takip
 python -m venv venv
-```
-
-Sanal ortamı etkinleştirin:
-
-- Windows: `venv\Scripts\activate`
-- macOS / Linux: `source venv/bin/activate`
-
-Paketleri kurun ve kurulumu test edin:
-
-```bash
+venv\Scripts\activate
 pip install -r requirements.txt
 python kurulum_testi.py
 ```
 
-Ekranda `Kurulum tamam` görmelisiniz.
+Ekranda `Kurulum tamam` görmelisiniz. (macOS / Linux'ta sanal ortam
+`source venv/bin/activate` ile etkinleştirilir.)
 
-> **Not:** `opencv-python` paketini **kurmayın**; `opencv-contrib-python` ile
-> çakışır ve CSRT/KCF tracker'ları bulunamayabilir. Kuruluysa:
-> `pip uninstall opencv-python opencv-contrib-python` sonra
-> `pip install opencv-contrib-python`.
+> **Uyarı:** `opencv-python` paketini **kurmayın**; `opencv-contrib-python` ile
+> çakışır ve CSRT/KCF tracker'ları bulunamayabilir.
 
-## Çalıştırma
+## Grafik arayüz (GUI) kullanımı
 
-```bash
+```powershell
 python main.py
 ```
 
-Klavye kontrolleri (OpenCV penceresinde):
+1. **Video Aç**: bir video seçin. Çözünürlük, FPS, süre ve kare sayısı sağ
+   altta görünür.
+2. **ROI Seç**: video görüntüsü üzerinde fareyi basılı tutup hedefin
+   çevresine bir kutu çizin.
+3. Sağ panelden **tracker** türünü (CSRT / KCF) seçin; isterseniz
+   **Kalman tahmini ve yeniden tespit** seçeneğini işaretleyin.
+4. **Takibi Başlat**: takip başlar. Görüntü üzerinde kutu ve rota çizilir;
+   sağ panelde kare, zaman, merkez, hız ve durum bilgileri güncellenir.
+   Durum yeşil "Takip başarılı" veya kırmızı "Takip kaybedildi" olarak görünür.
+5. **Takibi Durdur** ile ya da video bitince takip sonlanır. Rota ve hız
+   grafikleri otomatik olarak `ciktilar/` klasörüne kaydedilir.
+6. **CSV Kaydet**: takip tablosunu ve olay listesini kaydeder.
+   **İşlenmiş Videoyu Kaydet**: üzerine çizim yapılmış videoyu kaydeder.
 
-| Tuş     | İşlev                      |
-|---------|----------------------------|
-| `r`     | ROI (hedef) seç            |
-| `space` | Durdur / devam             |
-| `q`     | Çık (kayıtlar kaydedilir)  |
+## Komut satırı kullanımı
+
+```powershell
+python main.py --video videolar\S1_normal_01.mp4 --tracker CSRT --roi 40,190,64,96 --cikti ciktilar
+```
+
+| Argüman         | Açıklama                                                      |
+|-----------------|---------------------------------------------------------------|
+| `--video`       | Takip edilecek video (verilmezse arayüz açılır)               |
+| `--tracker`     | `CSRT` (varsayılan) veya `KCF`                                |
+| `--roi x,y,w,h` | Başlangıç kutusu; verilmezse açılan pencerede fareyle seçilir |
+| `--cikti`       | Çıktı klasörü (varsayılan: `ciktilar`)                        |
+| `--kalman`      | Kalman tahmini ve yeniden tespiti açar                        |
+| `--gostermeden` | Takip penceresini açmadan çalışır                             |
+
+Takip penceresinde: **boşluk** = durdur/devam, **q** = çık.
+
+Çıktılar: `<video>_<TRACKER>.csv`, `_olaylar.csv`, `_rota.png`, `_hiz.png`, `.mp4`
+
+## Veri setini hazırlama
+
+Videolar GitHub'a yüklenmez; aşağıdaki adımlarla yeniden oluşturulur.
+Ground-truth CSV dosyaları ve `veri_seti/liste.csv` depoda bulunur.
+
+Beş test senaryosu:
+
+| Kod | Senaryo                          | Dosya adı ön eki |
+|-----|----------------------------------|------------------|
+| S1  | Normal hareket                   | `S1_normal_`     |
+| S2  | Hızlı hareket                    | `S2_hizli_`      |
+| S3  | Kısa süreli kapanma              | `S3_kapanma_`    |
+| S4  | Kadrajdan çıkıp geri girme       | `S4_cikis_`      |
+| S5  | Kamera hareketi veya düşük ışık  | `S5_kamera_`     |
+
+Adlandırma kuralı: `videolar/S1_normal_01.mp4` ↔ `ground_truth/S1_normal_01_gt.csv`
+
+### 1) Sentetik videoları üretme
+
+```powershell
+python sentetik_video.py
+```
+
+Her senaryo için 2 video (toplam 10) üretir. Nesnenin konumu betik tarafından
+belirlendiği için GT her karede kesin olarak bilinir.
+
+### 2) OTB-100 dizilerini indirme
+
+```powershell
+python veri_seti_indir.py
+```
+
+OTB-100 veri setinden, nitelik etiketlerine göre seçilmiş 15 diziyi (her
+senaryo için 3) indirir, mp4'e ve bizim GT biçimimize çevirir (yaklaşık 260 MB
+indirme). Kaynak, seçilen diziler ve atıf bilgisi:
+[veri_seti/KAYNAKLAR.md](veri_seti/KAYNAKLAR.md)
+
+### 3) Kendi videonuzu etiketleme
+
+Videoyu adlandırma kuralına uygun adla `videolar/` klasörüne koyun
+(örn. `S1_normal_06.mp4`) ve etiketleme aracını çalıştırın:
+
+```powershell
+python gt_etiketle.py videolar\S1_normal_06.mp4 --adim 10
+```
+
+Her 10 karede bir kare gösterilir. Fareyle hedefin çevresine kutu çizin.
+
+| Tuş              | İşlev                                    |
+|------------------|------------------------------------------|
+| ENTER / BOŞLUK   | Kutuyu onayla, sonraki kareye geç        |
+| `b`              | Hedef bu karede görünmüyor (boş satır)   |
+| `g`              | Geri al (son etiketi sil)                |
+| `q` / ESC        | Kaydet ve çık                            |
+
+Etiketler her adımda kaydedilir; araç yeniden çalıştırıldığında kaldığı
+yerden devam eder.
+
+### 4) Veri seti listesini güncelleme
+
+```powershell
+python veri_seti_listesi.py
+```
+
+`veri_seti/liste.csv` dosyasını yeniden üretir (video, senaryo, kaynak,
+çözünürlük, fps, süre, kare sayısı, GT aralığı).
+
+## Deneyleri çalıştırma
+
+```powershell
+python deney_calistir.py
+```
+
+GT'si olan her videoyu dört yöntemle (CSRT, CSRT+Kalman, KCF, KCF+Kalman)
+takip eder. Başlangıç kutusu, tekrarlanabilirlik için GT'deki ilk dolu
+kareden alınır. Çıktılar (`ciktilar/` klasörüne):
+
+- `deney/<video>_<TRACKER>[_kalman].csv` ve `_olaylar.csv`
+- `degerlendirme_sonuclari.csv`: her video ve yöntem için metrikler
+- `senaryo_ozeti.csv`: senaryo bazında ortalamalar
+- `grafikler/`: karşılaştırma grafikleri, başarı ve hassasiyet eğrileri
+- `ornek_kareler/`: her senaryo için bir başarılı ve bir başarısız örnek
+
+Seçenekler: `--video-kaydet` (işlenmiş videoları da kaydeder),
+`--filtre S3` (yalnızca adı `S3` içeren videolar).
+
+Değerlendirme kuralları:
+
+| GT    | Takip | Sonuç                                              |
+|-------|-------|----------------------------------------------------|
+| var   | OK    | IoU ve merkez hatası hesaplanır                    |
+| var   | LOST  | IoU = 0; merkez hatası ortalamaya girmez           |
+| boş   | LOST  | Doğru davranış; IoU hesabına girmez                |
+| boş   | OK    | "Yanlış takip" karesi olarak sayılır               |
+
+Metrikler: ortalama IoU, ortalama merkez hatası, başarı oranı (IoU ≥ 0.5),
+hassasiyet (merkez hatası ≤ 20 px), track-loss yüzdesi, yanlış takip sayısı,
+işlem hızı (kare/saniye).
+
+## Rapor ve sunum taslağı
+
+Deneyler çalıştırıldıktan sonra:
+
+```powershell
+python rapor_olustur.py     # rapor/teknik_rapor.docx
+python sunum_olustur.py     # rapor/sunum.pptx
+```
+
+Taslaklarda `[BURAYI KENDİ CÜMLELERİNLE YAZ]` ve `[DOĞRULA]` işaretli yerler
+elle tamamlanmalıdır. Canlı gösterim adımları: [rapor/DEMO_PLANI.md](rapor/DEMO_PLANI.md)
+
+## Testler
+
+```powershell
+python -m pytest
+```
+
+Birim testleri (IoU, merkez hatası, kayıt/hız/LOST kuralları, olaylar, kutu
+kırpma) ve sentetik video üzerinde uçtan uca takip testi çalışır.
 
 ## Klasör yapısı
 
 ```
 P5_takip/
-├── main.py            # 4. kişi - uygulamayı başlatır
-├── video_giris.py     # 1. kişi - video bilgisi, ROI seçimi
-├── tracker.py         # 2. kişi - CSRT/KCF tracker
-├── analiz.py          # 3. kişi - rota, hız, track-loss
-├── gui.py             # 4. kişi - Tkinter arayüzü (ileride)
-├── dogrulama.py       # 5. kişi - IoU, merkez hatası, değerlendirme
-├── rapor.py           # 6. kişi - CSV, grafikler, çıktı videosu
-├── kurulum_testi.py   # kurulum kontrolü
+├── main.py               # giriş noktası: arayüz veya komut satırı modu
+├── gui.py                # Tkinter arayüzü
+├── video_giris.py        # video bilgisi okuma, ROI seçimi
+├── tracker.py            # CSRT/KCF oluşturma, başlatma, güncelleme
+├── kalman_tahmin.py      # Kalman filtresi ve şablonla yeniden tespit
+├── takip_oturumu.py      # bir videonun takibini yürüten sınıf
+├── analiz.py             # kayıt oluşturma, hız, track-loss olayları, özet
+├── rapor.py              # CSV, grafikler, kare üzerine çizim, video yazma
+├── dogrulama.py          # IoU, merkez hatası, değerlendirme, eğriler
+├── deney_calistir.py     # tüm videolarda deneyler
+├── sentetik_video.py     # sentetik test videoları
+├── veri_seti_indir.py    # OTB-100 indirme ve dönüştürme
+├── veri_seti_listesi.py  # veri_seti/liste.csv üretimi
+├── gt_etiketle.py        # elle GT etiketleme aracı
+├── rapor_olustur.py      # teknik rapor taslağı (docx)
+├── sunum_olustur.py      # sunum taslağı (pptx)
+├── kurulum_testi.py      # kurulum kontrolü
 ├── requirements.txt
-├── README.md
-├── .gitignore
-├── videolar/          # test videoları (GitHub'a yüklenmez)
-├── ground_truth/      # elle etiketlenmiş GT CSV dosyaları
-└── ciktilar/          # üretilen CSV, grafik ve videolar (GitHub'a yüklenmez)
+├── tests/                # pytest testleri
+├── veri_seti/            # liste.csv, kaynak_haritasi.csv, KAYNAKLAR.md
+├── ground_truth/         # GT CSV dosyaları
+├── rapor/                # rapor ve sunum taslakları, demo planı
+├── videolar/             # test videoları (GitHub'a yüklenmez)
+└── ciktilar/             # üretilen çıktılar (GitHub'a yüklenmez)
 ```
 
-> **Videolar GitHub'a yüklenmez, Google Drive'daki ortak klasörde tutulur.**
-> İndirdiğiniz videoları yerel `videolar/` klasörüne koyun.
+## Veri formatı
 
-## Ortak veri formatı
-
-Herkes aşağıdaki formatı kullanır.
-
-**Takip CSV'si** — her satır bir kare:
+**Takip CSV'si** (her satır bir kare):
 
 ```
 frame,time_s,x,y,w,h,cx,cy,speed_px_s,status
@@ -86,7 +239,7 @@ frame,time_s,x,y,w,h,cx,cy,speed_px_s,status
 - `time_s = frame / fps`
 - `x, y`: bbox sol üst köşe; `cx = x + w/2`, `cy = y + h/2`
 - `speed_px_s`: ardışık iki **OK** karedeki merkez mesafesi / süre
-  (ilk karede ve LOST sonrası ilk karede **boş**)
+  (ilk karede ve LOST sonrası ilk OK karede **boş**)
 - `status`: `OK` veya `LOST`; LOST satırlarında sayısal sütunlar **boş**
 
 Örnek:
@@ -99,41 +252,27 @@ frame,time_s,x,y,w,h,cx,cy,speed_px_s,status
 3,0.1,108,58,40,80,128.0,98.0,,OK
 ```
 
-**Ground-truth dosyaları** (`ground_truth/`):
+**Olay CSV'si:** `frame,time_s,olay,aciklama`. Olay türleri: `kayıp`
+(OK→LOST), `yeniden görünme` (LOST→OK), `yeniden tespit` (Kalman seçeneği
+açıkken şablon eşleşmesiyle hedefin yeniden bulunması).
+
+**Ground-truth CSV'si** (`ground_truth/`):
 
 ```
 frame,x,y,w,h
 ```
 
-## Görev dağılımı
+Hedef görünmüyorsa `x,y,w,h` boş bırakılır. Her karenin etiketlenmesi
+gerekmez (örn. her 10 karede bir).
 
-| Kişi | Sorumluluk                              | Dosya(lar)                        |
-|------|-----------------------------------------|-----------------------------------|
-| 1    | Video girişi, ROI seçimi, altyapı       | `video_giris.py`, depo/kurulum    |
-| 2    | Tracker (CSRT / KCF)                    | `tracker.py`                      |
-| 3    | Rota, hız ve track-loss analizi         | `analiz.py`                       |
-| 4    | GUI ve entegrasyon                      | `main.py`, `gui.py`               |
-| 5    | Test veri seti ve doğrulama             | `dogrulama.py`, `ground_truth/`   |
-| 6    | Raporlama, rapor ve sunum               | `rapor.py`                        |
+## Kalman tahmini ve yeniden tespit
 
-## Git kullanım kuralları
+Varsayılan olarak **kapalıdır**. Açıldığında:
 
-1. **Çalışmaya başlamadan önce mutlaka `git pull` yapın.**
-2. **Herkes kendi dosyasında çalışır.** Başkasının dosyasını değiştirmeniz
-   gerekirse önce o kişiyle konuşun.
-3. **Anlamlı commit mesajları yazın.** Örn. `tracker: KCF desteği eklendi`
-   (kötü örnek: `düzeltme`, `asdf`).
-4. Küçük ve sık commit atın; push etmeden önce kodun çalıştığından emin olun.
-5. Video, büyük dosya ve `venv/` klasörünü commit etmeyin (`.gitignore` bunları engeller).
-6. Ortak veri formatını değiştirmeniz gerekirse önce grupla konuşun ve
-   README'yi güncelleyin.
-
-Temel akış:
-
-```bash
-git pull
-# ... kendi dosyanızda çalışın ...
-git add tracker.py
-git commit -m "tracker: CSRT oluşturma eklendi"
-git push
-```
+- Hedef merkezi sabit hız modelli bir Kalman filtresiyle izlenir.
+- Tracker hedefi kaybedince tahmin edilen konum kısa bir süre (30 kare)
+  sarı işaretle gösterilir.
+- İlk karede alınan hedef şablonu, tahmin edilen konumun çevresinde
+  `cv2.matchTemplate` ile aranır; skor eşiği aşarsa tracker yeniden başlatılır.
+- Tahmin edilen kareler CSV'ye yine **LOST** olarak yazılır (tahmin bir ölçüm
+  değildir); yeniden tespitler olay listesine ayrıca kaydedilir.

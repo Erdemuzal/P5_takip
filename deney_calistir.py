@@ -1,0 +1,350 @@
+"""
+deney_calistir.py - Tüm videolar üzerinde deneyleri çalıştırır
+==============================================================
+
+Amaç:
+    videolar/ klasöründeki, ground-truth'u (GT) bulunan her videoyu dört
+    yöntemle takip etmek ve sonuçları GT ile karşılaştırmak:
+        CSRT, CSRT+Kalman, KCF, KCF+Kalman
+
+    Tekrarlanabilirlik için başlangıç kutusu (ROI) elle seçilmez; GT'deki
+    ilk dolu kareden alınır.
+
+Çıktılar (ciktilar/ klasörüne):
+    deney/<video>_<TRACKER>[_kalman].csv          takip tablosu
+    deney/<video>_<TRACKER>[_kalman]_olaylar.csv  olay listesi
+    deney/<video>_<TRACKER>[_kalman].mp4          işlenmiş video (--video-kaydet ile)
+    degerlendirme_sonuclari.csv                   her video ve yöntem için metrikler
+    senaryo_ozeti.csv                             senaryo bazında ortalamalar
+    grafikler/karsilastirma_*.png                 yöntem karşılaştırma grafikleri
+    grafikler/basari_egrisi.png, hassasiyet_egrisi.png
+    ornek_kareler/S1_basarili.png, S1_basarisiz.png ...   hata analizi için örnekler
+
+Çalıştırma:
+    python deney_calistir.py
+    python deney_calistir.py --video-kaydet        (işlenmiş videoları da kaydet)
+    python deney_calistir.py --filtre S3           (yalnızca adı S3 içeren videolar)
+"""
+
+import argparse
+import os
+import sys
+
+import cv2
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+
+import dogrulama
+import rapor
+import veri_seti_listesi
+from takip_oturumu import videoyu_isle
+
+CIKTI_KLASORU = "ciktilar"
+DENEY_KLASORU = os.path.join(CIKTI_KLASORU, "deney")
+GRAFIK_KLASORU = os.path.join(CIKTI_KLASORU, "grafikler")
+ORNEK_KLASORU = os.path.join(CIKTI_KLASORU, "ornek_kareler")
+
+# Denenecek yöntemler: (etiket, tracker adı, Kalman açık mı?)
+YONTEMLER = [
+    ("CSRT", "CSRT", False),
+    ("CSRT+Kalman", "CSRT", True),
+    ("KCF", "KCF", False),
+    ("KCF+Kalman", "KCF", True),
+]
+
+# Grafiklerde her yöntemin rengi
+RENKLER = {"CSRT": "tab:blue", "CSRT+Kalman": "tab:cyan",
+           "KCF": "tab:orange", "KCF+Kalman": "gold"}
+
+
+def ilk_gt_kutusu(gt_yolu):
+    """GT dosyasındaki ilk dolu satırı bulur.
+
+    Çıktı:
+        tuple: (frame_no, (x, y, w, h)) veya dolu satır yoksa (None, None).
+    """
+    gt = pd.read_csv(gt_yolu)
+    dolu = gt.dropna(subset=["x"])
+    if len(dolu) == 0:
+        return None, None
+    ilk = dolu.iloc[0]
+    return int(ilk["frame"]), (int(ilk["x"]), int(ilk["y"]), int(ilk["w"]), int(ilk["h"]))
+
+
+def tek_deney(video_adi, etiket, tracker_adi, kalman_acik, video_kaydet):
+    """Bir videoyu bir yöntemle takip eder, çıktıları kaydeder ve değerlendirir.
+
+    Çıktı:
+        tuple: (sonuc, kareler)
+            - sonuc (dict): değerlendirme_sonuclari.csv'ye yazılacak satır
+            - kareler (DataFrame): kare kare karşılaştırma (eğriler ve örnekler için)
+    """
+    video_yolu = os.path.join(veri_seti_listesi.VIDEO_KLASORU, video_adi)
+    gt_yolu = veri_seti_listesi.gt_yolu_bul(video_adi)
+    baslangic_karesi, bbox = ilk_gt_kutusu(gt_yolu)
+
+    # Çıktı dosya adları: S1_normal_01_CSRT.csv, S1_normal_01_CSRT_kalman.csv ...
+    govde = os.path.splitext(video_adi)[0]
+    on_ek = os.path.join(DENEY_KLASORU, f"{govde}_{tracker_adi}")
+    if kalman_acik:
+        on_ek += "_kalman"
+
+    oturum, _ = videoyu_isle(
+        video_yolu, bbox, tracker_adi=tracker_adi, kalman_acik=kalman_acik,
+        baslangic_karesi=baslangic_karesi,
+        islenmis_video_yolu=(on_ek + ".mp4") if video_kaydet else None)
+
+    olaylar = oturum.tum_olaylar()
+    rapor.csv_kaydet(oturum.kayitlar, on_ek + ".csv")
+    rapor.olaylari_kaydet(olaylar, on_ek + "_olaylar.csv")
+
+    metrikler = dogrulama.degerlendir(on_ek + ".csv", gt_yolu, fps_islem=oturum.islem_fps())
+    kareler = dogrulama.kare_karsilastir(on_ek + ".csv", gt_yolu)
+
+    sonuc = {
+        "video": video_adi,
+        "senaryo": veri_seti_listesi.senaryo_bul(video_adi),
+        "yontem": etiket,
+        "tracker": tracker_adi,
+        "kalman": "açık" if kalman_acik else "kapalı",
+        **metrikler,
+        "kayip_olay_sayisi": sum(1 for olay in olaylar if olay["olay"] == "kayıp"),
+        "yeniden_tespit_sayisi": sum(1 for olay in olaylar if olay["olay"] == "yeniden tespit"),
+        "takip_csv": on_ek + ".csv",
+    }
+    return sonuc, kareler
+
+
+# ---------------------------------------------------------------------------
+# Özet tablolar ve grafikler
+# ---------------------------------------------------------------------------
+
+def senaryo_ozeti(sonuclar):
+    """Sonuçların senaryo ve yöntem bazında ortalamasını alır."""
+    sutunlar = ["ortalama_iou", "ortalama_merkez_hatasi", "basari_orani", "hassasiyet",
+                "track_loss_yuzdesi", "yanlis_takip_sayisi", "fps_islem"]
+    ozet = sonuclar.groupby(["senaryo", "yontem"], sort=False)[sutunlar].mean().round(3)
+    ozet["video_sayisi"] = sonuclar.groupby(["senaryo", "yontem"], sort=False)["video"].count()
+    return ozet.reset_index()
+
+
+def karsilastirma_grafigi(ozet, metrik, y_etiketi, baslik, yol):
+    """Senaryolara göre yöntemleri karşılaştıran sütun grafiği çizer."""
+    senaryolar = list(ozet["senaryo"].unique())
+    # Eksen etiketlerinde yer kazanmak için yalnızca senaryo kodunu göster (S1, S2 ...)
+    kisa_adlar = [senaryo.split(" - ")[0] for senaryo in senaryolar]
+    konumlar = np.arange(len(senaryolar))
+    sutun_genisligi = 0.2
+
+    fig, ax = plt.subplots(figsize=(9, 4.8))
+    for sira, (etiket, _, _) in enumerate(YONTEMLER):
+        degerler = []
+        for senaryo in senaryolar:
+            secim = ozet[(ozet["senaryo"] == senaryo) & (ozet["yontem"] == etiket)]
+            degerler.append(float(secim[metrik].iloc[0]) if len(secim) > 0 else 0.0)
+        ax.bar(konumlar + (sira - 1.5) * sutun_genisligi, degerler, sutun_genisligi,
+               label=etiket, color=RENKLER[etiket])
+
+    ax.set_xticks(konumlar)
+    ax.set_xticklabels(kisa_adlar)
+    ax.set_xlabel("Senaryo")
+    ax.set_ylabel(y_etiketi)
+    ax.set_title(baslik)
+    ax.grid(True, axis="y", alpha=0.3)
+    ax.legend()
+    fig.tight_layout()
+    fig.savefig(yol, dpi=120)
+    plt.close(fig)
+
+
+def egrileri_ciz(tum_kareler):
+    """Tüm videolar üzerinden yöntemlerin başarı ve hassasiyet eğrilerini çizer.
+
+    Girdi:
+        tum_kareler (list[dict]): her deney için {"yontem", "kareler", ...}
+    """
+    iou_gruplari = {etiket: [] for etiket, _, _ in YONTEMLER}
+    hata_gruplari = {etiket: [] for etiket, _, _ in YONTEMLER}
+
+    for deney in tum_kareler:
+        kareler = deney["kareler"]
+        gt_li = kareler[kareler["durum"].isin(["eslesme", "kayip"])]
+        iou_gruplari[deney["yontem"]].extend(gt_li["iou"].tolist())
+        # Kayıp karelerde merkez hatası yoktur; sonsuz sayılır (her eşikte başarısız)
+        hatalar = gt_li["merkez_hatasi"].astype(float).fillna(float("inf"))
+        hata_gruplari[deney["yontem"]].extend(hatalar.tolist())
+
+    dogrulama.basari_grafigi(iou_gruplari, os.path.join(GRAFIK_KLASORU, "basari_egrisi.png"),
+                             "Başarı eğrisi (tüm videolar)")
+    dogrulama.hassasiyet_grafigi(hata_gruplari, os.path.join(GRAFIK_KLASORU, "hassasiyet_egrisi.png"),
+                                 "Hassasiyet eğrisi (tüm videolar)")
+
+
+# ---------------------------------------------------------------------------
+# Hata analizi için örnek kareler
+# ---------------------------------------------------------------------------
+
+def ornek_kare_kaydet(deney, frame_no, yol, aciklama):
+    """Bir karenin üzerine GT (yeşil) ve takip (kırmızı) kutularını çizip kaydeder."""
+    video_yolu = os.path.join(veri_seti_listesi.VIDEO_KLASORU, deney["video"])
+    cap = cv2.VideoCapture(video_yolu)
+    cap.set(cv2.CAP_PROP_POS_FRAMES, frame_no)
+    okundu, kare = cap.read()
+    cap.release()
+    if not okundu:
+        return
+
+    gt = pd.read_csv(veri_seti_listesi.gt_yolu_bul(deney["video"]))
+    takip = pd.read_csv(deney["takip_csv"])
+    gt_satiri = gt[gt["frame"] == frame_no].iloc[0]
+    takip_satiri = takip[takip["frame"] == frame_no].iloc[0]
+
+    if not pd.isna(gt_satiri["x"]):
+        x, y, w, h = [int(gt_satiri[ad]) for ad in ("x", "y", "w", "h")]
+        cv2.rectangle(kare, (x, y), (x + w, y + h), rapor.YESIL, 2)
+    if takip_satiri["status"] == "OK":
+        x, y, w, h = [int(takip_satiri[ad]) for ad in ("x", "y", "w", "h")]
+        cv2.rectangle(kare, (x, y), (x + w, y + h), rapor.KIRMIZI, 2)
+
+    # Küçük videolarda yazı kareye sığsın diye kareyi büyüt
+    if kare.shape[1] < 480:
+        oran = 480 / kare.shape[1]
+        kare = cv2.resize(kare, None, fx=oran, fy=oran, interpolation=cv2.INTER_LINEAR)
+
+    rapor.yazilari_ciz(kare, [
+        (f"{os.path.splitext(deney['video'])[0]} | {deney['yontem']} | kare {frame_no}",
+         (255, 255, 255)),
+        (aciklama, rapor.SARI),
+        ("Yeşil: ground-truth   Kırmızı: takip", (255, 255, 255)),
+    ], boyut=14)
+
+    os.makedirs(ORNEK_KLASORU, exist_ok=True)
+    cv2.imwrite(yol, kare)
+
+
+def ornek_kareleri_sec(tum_kareler):
+    """Her senaryo için bir başarılı ve bir başarısız örnek kare kaydeder.
+
+    Örnekler Kalman'sız yöntemlerden seçilir (önce CSRT, sonra KCF).
+    Başarılı örnek : IoU >= 0.6 olan karelerden videonun ortasına en yakın olanı.
+    Başarısız örnek: GT varken takibin kayıp olduğu, IoU'nun 0.2'nin altına
+                     düştüğü veya GT boşken takibin sürdüğü ilk kare.
+    """
+    for kod in sorted(veri_seti_listesi.SENARYO_ACIKLAMALARI):
+        adaylar = [deney for deney in tum_kareler
+                   if deney["video"].upper().startswith(kod) and "Kalman" not in deney["yontem"]]
+
+        # --- Başarılı örnek ---
+        for deney in adaylar:
+            kareler = deney["kareler"]
+            iyi = kareler[kareler["iou"] >= 0.6]
+            if len(iyi) == 0:
+                continue
+            orta = kareler["frame"].median()
+            secilen = iyi.iloc[(iyi["frame"] - orta).abs().argmin()]
+            ornek_kare_kaydet(deney, int(secilen["frame"]),
+                              os.path.join(ORNEK_KLASORU, f"{kod}_basarili.png"),
+                              f"Başarılı takip: IoU = {secilen['iou']:.2f}")
+            break
+
+        # --- Başarısız örnek ---
+        for deney in adaylar:
+            kareler = deney["kareler"]
+            kotu = kareler[(kareler["durum"].isin(["kayip", "yanlis_takip"]))
+                           | ((kareler["durum"] == "eslesme") & (kareler["iou"] < 0.2))]
+            if len(kotu) == 0:
+                continue
+            secilen = kotu.iloc[0]
+            if secilen["durum"] == "kayip":
+                aciklama = "Başarısız: hedef görünüyor ama takip kaybedildi (LOST)"
+            elif secilen["durum"] == "yanlis_takip":
+                aciklama = "Başarısız: hedef görünmüyor ama takip sürüyor (yanlış takip)"
+            else:
+                aciklama = f"Başarısız: kutu hedeften kaymış, IoU = {secilen['iou']:.2f}"
+            ornek_kare_kaydet(deney, int(secilen["frame"]),
+                              os.path.join(ORNEK_KLASORU, f"{kod}_basarisiz.png"), aciklama)
+            break
+
+
+# ---------------------------------------------------------------------------
+# Ana akış
+# ---------------------------------------------------------------------------
+
+def main():
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")   # Türkçe karakterler için
+
+    ayristirici = argparse.ArgumentParser(description="Tüm videolarda takip deneylerini çalıştırır")
+    ayristirici.add_argument("--video-kaydet", action="store_true",
+                             help="İşlenmiş videoları da kaydet (daha yavaş)")
+    ayristirici.add_argument("--filtre", default="",
+                             help="Yalnızca adı bu metni içeren videoları çalıştır")
+    args = ayristirici.parse_args()
+
+    for klasor in (DENEY_KLASORU, GRAFIK_KLASORU, ORNEK_KLASORU):
+        os.makedirs(klasor, exist_ok=True)
+
+    sonuc_listesi = []
+    tum_kareler = []
+
+    for video_adi in veri_seti_listesi.video_listesi():
+        if args.filtre not in video_adi:
+            continue
+
+        gt_yolu = veri_seti_listesi.gt_yolu_bul(video_adi)
+        if not os.path.exists(gt_yolu) or ilk_gt_kutusu(gt_yolu)[1] is None:
+            print(f"ATLANDI (GT yok): {video_adi}")
+            continue
+
+        for etiket, tracker_adi, kalman_acik in YONTEMLER:
+            sonuc, kareler = tek_deney(video_adi, etiket, tracker_adi, kalman_acik,
+                                       args.video_kaydet)
+            sonuc_listesi.append(sonuc)
+            tum_kareler.append({"video": video_adi, "yontem": etiket,
+                                "kareler": kareler, "takip_csv": sonuc["takip_csv"]})
+            print(f"{video_adi:22s} {etiket:12s} IoU={sonuc['ortalama_iou']:.3f}  "
+                  f"başarı={sonuc['basari_orani']:.2f}  kayıp=%{sonuc['track_loss_yuzdesi']:5.1f}  "
+                  f"yanlış={sonuc['yanlis_takip_sayisi']:3d}  {sonuc['fps_islem']:.0f} kare/s")
+
+    if not sonuc_listesi:
+        print("Değerlendirilecek video bulunamadı (videolar/ ve ground_truth/ klasörlerini kontrol edin).")
+        return
+
+    # 1) Video bazında sonuç tablosu
+    sonuclar = pd.DataFrame(sonuc_listesi)
+    sonuclar.to_csv(os.path.join(CIKTI_KLASORU, "degerlendirme_sonuclari.csv"),
+                    index=False, encoding="utf-8")
+
+    # 2) Senaryo bazında özet tablo
+    ozet = senaryo_ozeti(sonuclar)
+    ozet.to_csv(os.path.join(CIKTI_KLASORU, "senaryo_ozeti.csv"), index=False, encoding="utf-8")
+
+    # 3) Karşılaştırma grafikleri
+    grafikler = [
+        ("ortalama_iou", "Ortalama IoU", "Senaryolara göre ortalama IoU"),
+        ("basari_orani", "Başarı oranı (IoU ≥ 0.5)", "Senaryolara göre başarı oranı"),
+        ("hassasiyet", "Hassasiyet (merkez hatası ≤ 20 px)", "Senaryolara göre hassasiyet"),
+        ("track_loss_yuzdesi", "Track-loss yüzdesi (%)", "Senaryolara göre track-loss yüzdesi"),
+        ("fps_islem", "İşlem hızı (kare/saniye)", "Senaryolara göre işlem hızı"),
+    ]
+    for metrik, y_etiketi, baslik in grafikler:
+        karsilastirma_grafigi(ozet, metrik, y_etiketi, baslik,
+                              os.path.join(GRAFIK_KLASORU, f"karsilastirma_{metrik}.png"))
+
+    # 4) Başarı ve hassasiyet eğrileri
+    egrileri_ciz(tum_kareler)
+
+    # 5) Hata analizi için örnek kareler
+    ornek_kareleri_sec(tum_kareler)
+
+    print("\nSENARYO ÖZETİ")
+    print(ozet.to_string(index=False))
+    print(f"\nSonuçlar: {CIKTI_KLASORU}/degerlendirme_sonuclari.csv, senaryo_ozeti.csv, "
+          "grafikler/, ornek_kareler/")
+
+
+if __name__ == "__main__":
+    main()

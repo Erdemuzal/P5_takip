@@ -1,0 +1,26 @@
+video,senaryo,kaynak,cozunurluk,fps,sure_s,kare_sayisi,gt_araligi
+S1_normal_01.mp4,S1 - Normal hareket,sentetik,640x480,30.0,8.0,240,1
+S1_normal_02.mp4,S1 - Normal hareket,sentetik,640x480,30.0,8.0,240,1
+S1_normal_03.mp4,S1 - Normal hareket,OTB (Dancer2: DEF),320x262,30.0,5.0,150,1
+S1_normal_04.mp4,S1 - Normal hareket,"OTB (David2: IPR, OPR)",320x240,30.0,17.9,537,1
+S1_normal_05.mp4,S1 - Normal hareket,"OTB (Twinnings: SV, OPR)",320x240,30.0,15.73,472,1
+S2_hizli_01.mp4,S2 - Hızlı hareket,sentetik,640x480,30.0,8.0,240,1
+S2_hizli_02.mp4,S2 - Hızlı hareket,sentetik,640x480,30.0,8.0,240,1
+S2_hizli_03.mp4,S2 - Hızlı hareket,"OTB (Jumping: MB, FM)",352x288,30.0,10.43,313,1
+S2_hizli_04.mp4,S2 - Hızlı hareket,"OTB (Deer: MB, FM, IPR, BC, LR)",704x400,30.0,2.37,71,1
+S2_hizli_05.mp4,S2 - Hızlı hareket,"OTB (Boy: SV, MB, FM, IPR, OPR)",640x480,30.0,20.07,602,1
+S3_kapanma_01.mp4,S3 - Kısa süreli kapanma,sentetik,640x480,30.0,8.0,240,1
+S3_kapanma_02.mp4,S3 - Kısa süreli kapanma,sentetik,640x480,30.0,8.0,240,1
+S3_kapanma_03.mp4,S3 - Kısa süreli kapanma,"OTB (Jogging: OCC, DEF, OPR)",352x288,30.0,10.23,307,1
+S3_kapanma_04.mp4,S3 - Kısa süreli kapanma,"OTB (Subway: OCC, DEF, BC)",352x288,30.0,5.83,175,1
+S3_kapanma_05.mp4,S3 - Kısa süreli kapanma,"OTB (Coupon: OCC, BC)",320x240,30.0,10.9,327,1
+S4_cikis_01.mp4,S4 - Kadrajdan çıkıp geri girme,sentetik,640x480,30.0,8.0,240,1
+S4_cikis_02.mp4,S4 - Kadrajdan çıkıp geri girme,sentetik,640x480,30.0,8.0,240,1
+S4_cikis_03.mp4,S4 - Kadrajdan çıkıp geri girme,"OTB (Suv: OCC, IPR, OV)",320x240,30.0,31.5,945,1
+S4_cikis_04.mp4,S4 - Kadrajdan çıkıp geri girme,"OTB (Biker: SV, OCC, MB, FM, OPR, OV, LR)",640x360,30.0,4.73,142,1
+S4_cikis_05.mp4,S4 - Kadrajdan çıkıp geri girme,"OTB (Tiger2: IV, OCC, DEF, MB, FM, IPR, OPR, OV)",640x480,30.0,12.17,365,1
+S5_kamera_01.mp4,S5 - Kamera hareketi / düşük ışık,sentetik,640x480,30.0,8.0,240,1
+S5_kamera_02.mp4,S5 - Kamera hareketi / düşük ışık,sentetik,640x480,30.0,8.0,240,1
+S5_kamera_03.mp4,S5 - Kamera hareketi / düşük ışık,"OTB (CarDark: IV, BC)",320x240,30.0,13.1,393,1
+S5_kamera_04.mp4,S5 - Kamera hareketi / düşük ışık,OTB (Man: IV),240x192,30.0,4.47,134,1
+S5_kamera_05.mp4,S5 - Kamera hareketi / düşük ışık,"OTB (BlurBody: SV, DEF, MB, FM, IPR)",640x480,30.0,11.13,334,1

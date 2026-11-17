@@ -16,3 +16,6 @@ ciktilar/*
 *.mp4
 *.avi
 *.mov
+
+# İndirilen ham veri seti dosyaları (GitHub'a yüklenmez)
+veri_seti/ham/
