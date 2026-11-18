@@ -422,7 +422,8 @@ def slayt_sinirliliklar(sunum):
         "Süre: ~1,5 dakika. Sınırlılıkları saklamadan anlatın; bu, çalışmanın güvenilirliğini "
         "artırır. En önemlileri: hız piksel cinsinden, tek hedef, ilk kare elle seçiliyor, "
         "yeniden tespit sabit şablona dayanıyor. CSRT'nin kayıptan sonra kendi başına "
-        "toparlanamadığını (OpenCV davranışı) ve bunu nasıl ele aldığınızı da söyleyin."))
+        "neredeyse hiç toparlanamadığını (175 Kalman'sız koşudan yalnızca birinde toparlandı; "
+        "OpenCV davranışı) ve bunu nasıl ele aldığınızı da söyleyin."))
     maddeler_ekle(slayt, [
         "Hız piksel/saniyedir; kalibrasyon olmadan gerçek hıza çevrilemez",
         "Tek hedef takip edilir; hedef ilk karede elle seçilir",

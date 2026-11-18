@@ -13,6 +13,8 @@ kaydedilir; sonuçlar ground-truth (GT) verisiyle doğrulanır.
 - CSRT ve KCF tracker desteği
 - Rota, hız (piksel/saniye) ve track-loss olaylarının kaydı
 - İsteğe bağlı Kalman filtresi tahmini ve şablon eşleştirme ile yeniden tespit
+- İsteğe bağlı ön işleme filtreleri (Gauss, medyan, bilateral, keskinleştirme,
+  CLAHE) ve etkilerini ölçen ayrı bir deney
 - Sentetik video üretici, OTB-100 indirici ve elle GT etiketleme aracı
 - IoU, merkez hatası, başarı/hassasiyet eğrileri ile doğrulama
 - Deney sonuçlarından otomatik rapor (docx) ve sunum (pptx) taslağı
@@ -49,8 +51,9 @@ python main.py
    altta görünür.
 2. **ROI Seç**: video görüntüsü üzerinde fareyi basılı tutup hedefin
    çevresine bir kutu çizin.
-3. Sağ panelden **tracker** türünü (CSRT / KCF) seçin; isterseniz
-   **Kalman tahmini ve yeniden tespit** seçeneğini işaretleyin.
+3. Sağ panelden **tracker** türünü (CSRT / KCF) seçin; isterseniz bir
+   **Ön işleme filtresi** seçin (varsayılan `yok`) ve **Kalman tahmini ve
+   yeniden tespit** seçeneğini işaretleyin.
 4. **Takibi Başlat**: takip başlar. Görüntü üzerinde kutu ve rota çizilir;
    sağ panelde kare, zaman, merkez, hız ve durum bilgileri güncellenir.
    Durum yeşil "Takip başarılı" veya kırmızı "Takip kaybedildi" olarak görünür.
@@ -73,6 +76,7 @@ python main.py --video videolar\S1_normal_01.mp4 --tracker CSRT --roi 40,190,64,
 | `--cikti`       | Çıktı klasörü (varsayılan: `ciktilar`)                        |
 | `--kalman`      | Kalman tahmini ve yeniden tespiti açar                        |
 | `--gostermeden` | Takip penceresini açmadan çalışır                             |
+| `--on-isleme`   | Ön işleme filtresi: `yok` (varsayılan), `gauss`, `medyan`, `bilateral`, `keskinlestirme`, `clahe` |
 
 Takip penceresinde: **boşluk** = durdur/devam, **q** = çık.
 
@@ -190,6 +194,38 @@ Metrikler: ortalama IoU, ortalama merkez hatası, başarı oranı (IoU ≥ 0.5),
 hassasiyet (merkez hatası ≤ 20 px), track-loss yüzdesi, yanlış takip sayısı,
 işlem hızı (kare/saniye).
 
+## Ön işleme filtreleri
+
+`on_isleme.py`, karelere tracker'dan önce uygulanabilen filtreleri içerir:
+
+| Ad | Tür | Uygulama |
+|---|---|---|
+| `yok` | - | Kare değiştirilmez (**varsayılan**; ana deneyler bununla yapıldı) |
+| `gauss` | Alçak geçiren | `cv2.GaussianBlur`, 5x5, sigma = 1.0 |
+| `medyan` | Alçak geçiren (doğrusal olmayan), dürtü gürültüsü giderme | `cv2.medianBlur`, 5 |
+| `bilateral` | Kenar koruyan yumuşatma | `cv2.bilateralFilter(d=7, sigmaColor=50, sigmaSpace=50)` |
+| `keskinlestirme` | Yüksek frekans vurgusu | Unsharp mask: `kare + 1.0 * (kare - GaussianBlur(kare))` |
+| `clahe` | Kontrast iyileştirme | LAB'ın L kanalında CLAHE (clipLimit = 2.0, 8x8) |
+
+Seçilen filtre her kareye aynı biçimde uygulanır (tracker'ın başlatıldığı ilk
+kare ve Kalman şablonu dahil). Ekranda ve işlenmiş videoda **özgün** kare
+gösterilir; etkin filtrenin adı karenin üzerine yazılır. Filtreler geometriyi
+değiştirmediği için ground-truth aynen geçerlidir.
+
+### Filtre deneyi
+
+```powershell
+python filtre_deneyi.py              # tüm videolar x 6 filtre x CSRT/KCF (Kalman kapalı)
+python filtre_deneyi.py --devam      # yalnızca eksik koşular
+python filtre_deneyi.py --filtre S5  # yalnızca adı S5 içeren videolar
+python filtre_gorselleri.py          # rapor için önce/sonra, spektrum ve çekirdek görselleri
+```
+
+Çıktılar: `ciktilar/filtre_deneyi/` (`filtre_sonuclari.csv`, `filtre_ozeti.csv`,
+`filtre_sure_olcumu.csv`, `grafikler/`) ve `ciktilar/filtre_gorselleri/`.
+Filtrelerin nasıl çalıştığı, neden denendiği ve ölçülen etkileri:
+[rapor/FILTRELER.md](rapor/FILTRELER.md)
+
 ## Rapor ve sunum taslağı
 
 Deneyler çalıştırıldıktan sonra:
@@ -227,6 +263,9 @@ P5_takip/
 ├── dogrulama.py          # IoU, merkez hatası, değerlendirme, eğriler
 ├── deney_calistir.py     # tüm videolarda deneyler
 ├── kcf_esik_deneyi.py    # ek deney: KCF kayıp eşiğinin etkisi
+├── on_isleme.py          # ön işleme filtreleri (varsayılan: yok)
+├── filtre_deneyi.py      # ön işleme filtrelerinin etkisini ölçen deney
+├── filtre_gorselleri.py  # filtre görselleri (önce/sonra, FFT, çekirdek)
 ├── sentetik_video.py     # sentetik test videoları
 ├── veri_seti_indir.py    # OTB-100 indirme ve dönüştürme
 ├── veri_seti_listesi.py  # veri_seti/liste.csv üretimi

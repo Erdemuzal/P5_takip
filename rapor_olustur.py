@@ -555,7 +555,9 @@ def bolum_hata_analizi(belge, sonuclar):
     madde(belge, "KCF'nin sık kayıp bildirmesinin ana nedeni varsayılan kayıp eşiğidir "
                  "(detect_thresh = 0,5; bkz. Bölüm 6.1).")
     madde(belge, "Kullanılan OpenCV sürümünde CSRT, hedefi bir kez kaybedince kendi başına "
-                 "toparlanamamaktadır (bkz. Bölüm 3.6); Kalman seçeneği kapalıyken kayıp kalıcı olur.")
+                 "neredeyse hiç toparlanamamaktadır (bkz. Bölüm 3.6): ana deneydeki ve ön işleme "
+                 "filtresi deneyindeki toplam 175 Kalman'sız CSRT koşusunun yalnızca birinde "
+                 "kendiliğinden toparlanma görülmüştür.")
     madde(belge, "KCF, hedef kaybolduğu yere geri dönerse takibi kendiliğinden sürdürebilir; "
                  "hedef başka bir yerden dönerse yeniden tespit gerekir.")
     madde(belge, "Şablon eşleştirme hedefin ilk karedeki görünümünü kullanır; hedefin görünümü "

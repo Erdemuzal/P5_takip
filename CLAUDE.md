@@ -51,6 +51,9 @@ Senaryolar: S1 normal, S2 hızlı, S3 kapanma, S4 kadrajdan çıkma, S5 kamera/�
 | `dogrulama.py` | IoU, merkez hatası, `degerlendir`, başarı/hassasiyet eğrileri |
 | `deney_calistir.py` | 25 video × (CSRT, CSRT+Kalman, KCF, KCF+Kalman); `--devam`, `--filtre` |
 | `kcf_esik_deneyi.py` | KCF `detect_thresh` 0.5/0.3/0.0 ek deneyi |
+| `on_isleme.py` | Ön işleme filtreleri (`on_isle(kare, filtre_adi)`); varsayılan `"yok"` |
+| `filtre_deneyi.py` | 25 video × 6 filtre × CSRT/KCF (Kalman kapalı); `--devam`, `--filtre` |
+| `filtre_gorselleri.py` | Önce/sonra, FFT spektrumu, çekirdek/frekans yanıtı görselleri |
 | `sentetik_video.py`, `veri_seti_indir.py`, `veri_seti_listesi.py`, `gt_etiketle.py` | Veri seti |
 | `rapor_olustur.py`, `sunum_olustur.py` | docx rapor ve pptx sunum taslakları |
 | `tests/` | pytest |
@@ -63,6 +66,19 @@ Senaryolar: S1 normal, S2 hızlı, S3 kapanma, S4 kadrajdan çıkma, S5 kamera/�
 - KCF'nin sık kayıp bildirmesi varsayılan `detect_thresh=0.5` kaynaklı (özgün
   OTB JPEG'lerinde de aynı); ana deneyde varsayılan kullanılır.
 - Kalman ile tahmin edilen kareler CSV'ye yine LOST yazılır (dürüst ölçüm).
+- **Ana deneylerde ön işleme filtresi YOKTUR** (kareler doğrudan tracker'a
+  gider). Ön işleme etkisi yalnızca `filtre_deneyi.py` ile ölçüldü; raporda
+  aksi iddia edilmemeli. Filtre seçilirse ilk kare, her kare ve Kalman
+  şablonu aynı filtreden geçer; çizim özgün kareye yapılır. CLI: `--on-isleme`
+  (`--filtre` adı deney betiklerinde video süzgeci olarak kullanılıyor).
+- Filtre deneyi sonucu: hiçbir filtre tutarlı iyileşme sağlamadı (±0.02 IoU);
+  alçak geçiren + keskinleştirme CSRT isabetini düşürdü; CLAHE ortalaması
+  pozitif ama 2 videoya dayalı ve Twinnings'te sessiz başarısızlık üretti.
+  Ayrıntı: `rapor/FILTRELER.md`.
+- OpenCV KCF HOG kullanmaz (gri ton + PCA ile sıkıştırılmış Color Names);
+  CSRT HOG + CN + gri ton kullanır. CSRT'nin `psr_threshold`'u aslında tepe
+  değeriyle karşılaştırılır (kaynak koddan doğrulandı).
+- CSRT kayıptan sonra neredeyse hiç toparlanmaz (175 Kalman'sız koşudan 1'i).
 - OTB resmî sitesi 404; diziler Internet Archive'daki resmî zip'lerden
   indirildi, 30 fps kabul edildi (bkz. `veri_seti/KAYNAKLAR.md`).
 
@@ -70,7 +86,10 @@ Senaryolar: S1 normal, S2 hızlı, S3 kapanma, S4 kadrajdan çıkma, S5 kamera/�
 
 - Tamamlanan: çekirdek modüller, GUI/CLI, 25 videoluk veri seti (10 sentetik +
   15 OTB), 100 deney koşusu, KCF eşik deneyi, docx/pptx taslakları, demo planı.
-- Devam eden: ön işleme filtresi çalışması (aşağıya bakın).
+- Ön işleme filtresi çalışması tamamlandı: `on_isleme.py`, GUI/CLI
+  entegrasyonu, 300 koşuluk `filtre_deneyi.py`, `filtre_gorselleri.py`,
+  `rapor/FILTRELER.md` (Bölüm A: sistem içindeki filtreler, Bölüm B: ölçülen
+  ön işleme etkileri). docx/pptx taslakları bu çalışmayı henüz içermiyor.
 
 ## Yapılacaklar (kullanıcı)
 
@@ -78,4 +97,8 @@ Senaryolar: S1 normal, S2 hızlı, S3 kapanma, S4 kadrajdan çıkma, S5 kamera/�
   `deney_calistir.py --devam` ve taslak üreticilerini yeniden çalıştırmak.
 - Rapordaki `[BURAYI KENDİ CÜMLELERİNLE YAZ]` ve `[DOĞRULA]` yerleri.
 - Sunum provası (`rapor/DEMO_PLANI.md`).
-- LaTeX rapor (sonraki adım; henüz başlanmadı).
+- LaTeX rapor (sonraki adım; henüz başlanmadı). Filtreler bölümü için kaynak:
+  `rapor/FILTRELER.md` ve `ciktilar/filtre_gorselleri/`.
+- FILTRELER.md'deki `[DOĞRULA]` (bilateral renk uzaklığı) kontrol edilmeli.
+- `rapor_olustur.py` ile docx yeniden üretilecekse önce açık docx kapatılmalı
+  (CSRT toparlanma cümlesi üreticide güncellendi, docx'te henüz eski hali var).
