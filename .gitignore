@@ -19,3 +19,6 @@ ciktilar/*
 
 # İndirilen ham veri seti dosyaları (GitHub'a yüklenmez)
 veri_seti/ham/
+
+# Office geçici kilit dosyaları
+~$*
