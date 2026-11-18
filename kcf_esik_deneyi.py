@@ -28,8 +28,11 @@ Değerlendirme kuralları dogrulama.py ile aynıdır.
 
 Çalıştırma (önce videolar hazır olmalı):
     python kcf_esik_deneyi.py
+    python kcf_esik_deneyi.py --devam   (takip CSV'si olan koşularda takibi
+                                         tekrarlama; metrikleri yeniden hesapla)
 """
 
+import argparse
 import os
 import sys
 
@@ -93,13 +96,14 @@ def videoyu_takip_et(video_adi, esik):
 
 
 def esik_grafigi(ozet, yol):
-    """Eşiğe göre ortalama IoU, track-loss ve yanlış takip sayısını çizer."""
-    fig, eksenler = plt.subplots(1, 3, figsize=(13, 4))
+    """Eşiğe göre ortalama IoU, track-loss, yanlış takip ve kayma yüzdesini çizer."""
+    fig, eksenler = plt.subplots(1, 4, figsize=(16, 4))
     etiketler = [str(esik) for esik in ozet["esik"]]
     cizimler = [
         ("ortalama_iou", "Ortalama IoU", "tab:blue"),
         ("track_loss_yuzdesi", "Track-loss yüzdesi (%)", "tab:red"),
         ("yanlis_takip_sayisi", "Yanlış takip (kare, video başına)", "tab:orange"),
+        ("kayma_yuzdesi", "Kayma yüzdesi (%)", "tab:purple"),
     ]
     for ax, (sutun, baslik, renk) in zip(eksenler, cizimler):
         ax.bar(etiketler, ozet[sutun], color=renk)
@@ -116,6 +120,11 @@ def main():
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")   # Türkçe karakterler için
 
+    ayristirici = argparse.ArgumentParser(description="KCF kayıp eşiği deneyi")
+    ayristirici.add_argument("--devam", action="store_true",
+                             help="Takip CSV'si olan koşularda takibi tekrarlama")
+    args = ayristirici.parse_args()
+
     satirlar = []
     for video_adi in veri_seti_listesi.video_listesi():
         gt_yolu = veri_seti_listesi.gt_yolu_bul(video_adi)
@@ -123,20 +132,23 @@ def main():
             continue
 
         for esik in ESIKLER:
-            takip_yolu = videoyu_takip_et(video_adi, esik)
+            govde = os.path.splitext(video_adi)[0]
+            takip_yolu = os.path.join(GECICI_KLASOR, f"{govde}_KCF_esik{esik}.csv")
+            if not (args.devam and os.path.exists(takip_yolu)):
+                takip_yolu = videoyu_takip_et(video_adi, esik)
             metrikler = dogrulama.degerlendir(takip_yolu, gt_yolu)
             satirlar.append({"video": video_adi,
                              "senaryo": veri_seti_listesi.senaryo_bul(video_adi),
                              "esik": esik, **metrikler})
             print(f"{video_adi:22s} eşik={esik:.1f}  IoU={metrikler['ortalama_iou']:.3f}  "
                   f"kayıp=%{metrikler['track_loss_yuzdesi']:5.1f}  "
-                  f"yanlış={metrikler['yanlis_takip_sayisi']}")
+                  f"yanlış={metrikler['yanlis_takip_sayisi']}  kayma=%{metrikler['kayma_yuzdesi']:.1f}")
 
     sonuclar = pd.DataFrame(satirlar).drop(columns=["fps_islem"])
     sonuclar.to_csv(os.path.join(CIKTI_KLASORU, "kcf_esik_deneyi.csv"), index=False, encoding="utf-8")
 
     sutunlar = ["ortalama_iou", "basari_orani", "hassasiyet", "track_loss_yuzdesi",
-                "yanlis_takip_sayisi"]
+                "yanlis_takip_sayisi", "kayma_yuzdesi"]
     ozet = sonuclar.groupby("esik", sort=False)[sutunlar].mean().round(3).reset_index()
     ozet.to_csv(os.path.join(CIKTI_KLASORU, "kcf_esik_ozeti.csv"), index=False, encoding="utf-8")
 

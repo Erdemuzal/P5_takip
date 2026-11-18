@@ -28,8 +28,10 @@ Amaç:
 
 Kaldığı yerden devam (--devam):
     Takip CSV'si ciktilar/deney/ altında bulunan ve sonucu önceki
-    degerlendirme_sonuclari.csv dosyasında kayıtlı olan deneyler yeniden
-    çalıştırılmaz; önceki sonuç (ölçülen işlem hızı dahil) aynen kullanılır.
+    degerlendirme_sonuclari.csv dosyasında kayıtlı olan deneylerde takip
+    yeniden çalıştırılmaz. Metrikler kayıtlı takip CSV'sinden YENİDEN
+    hesaplanır (böylece dogrulama.py'ye eklenen yeni metrikler eski koşulara da
+    uygulanır); işlem hızı yeniden ölçülemeyeceği için önceki değer kullanılır.
     Özet tablolar, grafikler ve örnek kareler yine tüm deneylerden üretilir.
 """
 
@@ -104,12 +106,26 @@ def tek_deney(video_adi, etiket, tracker_adi, kalman_acik, video_kaydet):
         baslangic_karesi=baslangic_karesi,
         islenmis_video_yolu=(on_ek + ".mp4") if video_kaydet else None)
 
-    olaylar = oturum.tum_olaylar()
     rapor.csv_kaydet(oturum.kayitlar, on_ek + ".csv")
-    rapor.olaylari_kaydet(olaylar, on_ek + "_olaylar.csv")
+    rapor.olaylari_kaydet(oturum.tum_olaylar(), on_ek + "_olaylar.csv")
 
-    metrikler = dogrulama.degerlendir(on_ek + ".csv", gt_yolu, fps_islem=oturum.islem_fps())
-    kareler = dogrulama.kare_karsilastir(on_ek + ".csv", gt_yolu)
+    return sonuc_satiri(video_adi, etiket, tracker_adi, kalman_acik, on_ek + ".csv",
+                        oturum.islem_fps())
+
+
+def sonuc_satiri(video_adi, etiket, tracker_adi, kalman_acik, takip_csv, fps_islem):
+    """Kayıtlı takip ve olay CSV'lerinden sonuç satırını ve kare karşılaştırmasını üretir.
+
+    Hem yeni koşularda hem de --devam ile eski koşuların metriklerini yeniden
+    hesaplarken kullanılır.
+
+    Çıktı:
+        tuple: (sonuc, kareler)
+    """
+    gt_yolu = veri_seti_listesi.gt_yolu_bul(video_adi)
+    metrikler = dogrulama.degerlendir(takip_csv, gt_yolu, fps_islem=fps_islem)
+    kareler = dogrulama.kare_karsilastir(takip_csv, gt_yolu)
+    olaylar = pd.read_csv(takip_csv[:-len(".csv")] + "_olaylar.csv")
 
     sonuc = {
         "video": video_adi,
@@ -118,9 +134,9 @@ def tek_deney(video_adi, etiket, tracker_adi, kalman_acik, video_kaydet):
         "tracker": tracker_adi,
         "kalman": "açık" if kalman_acik else "kapalı",
         **metrikler,
-        "kayip_olay_sayisi": sum(1 for olay in olaylar if olay["olay"] == "kayıp"),
-        "yeniden_tespit_sayisi": sum(1 for olay in olaylar if olay["olay"] == "yeniden tespit"),
-        "takip_csv": on_ek + ".csv",
+        "kayip_olay_sayisi": int((olaylar["olay"] == "kayıp").sum()),
+        "yeniden_tespit_sayisi": int((olaylar["olay"] == "yeniden tespit").sum()),
+        "takip_csv": takip_csv,
     }
     return sonuc, kareler
 
@@ -132,7 +148,7 @@ def tek_deney(video_adi, etiket, tracker_adi, kalman_acik, video_kaydet):
 def senaryo_ozeti(sonuclar):
     """Sonuçların senaryo ve yöntem bazında ortalamasını alır."""
     sutunlar = ["ortalama_iou", "ortalama_merkez_hatasi", "basari_orani", "hassasiyet",
-                "track_loss_yuzdesi", "yanlis_takip_sayisi", "fps_islem"]
+                "track_loss_yuzdesi", "yanlis_takip_sayisi", "kayma_yuzdesi", "fps_islem"]
     ozet = sonuclar.groupby(["senaryo", "yontem"], sort=False)[sutunlar].mean().round(3)
     ozet["video_sayisi"] = sonuclar.groupby(["senaryo", "yontem"], sort=False)["video"].count()
     return ozet.reset_index()
@@ -178,7 +194,7 @@ def egrileri_ciz(tum_kareler):
 
     for deney in tum_kareler:
         kareler = deney["kareler"]
-        gt_li = kareler[kareler["durum"].isin(["eslesme", "kayip"])]
+        gt_li = kareler[kareler["durum"].isin(dogrulama.GT_DOLU_DURUMLARI)]
         iou_gruplari[deney["yontem"]].extend(gt_li["iou"].tolist())
         # Kayıp karelerde merkez hatası yoktur; sonsuz sayılır (her eşikte başarısız)
         hatalar = gt_li["merkez_hatasi"].astype(float).fillna(float("inf"))
@@ -268,8 +284,7 @@ def ornek_kareleri_sec(tum_kareler):
         # --- Başarısız örnek ---
         for deney in adaylar:
             kareler = deney["kareler"]
-            kotu = kareler[(kareler["durum"].isin(["kayip", "yanlis_takip"]))
-                           | ((kareler["durum"] == "eslesme") & (kareler["iou"] < 0.2))]
+            kotu = kareler[kareler["durum"].isin(["kayip", "yanlis_takip", "kayma"])]
             if len(kotu) == 0:
                 continue
             secilen = kotu.iloc[0]
@@ -333,10 +348,11 @@ def main():
         for etiket, tracker_adi, kalman_acik in YONTEMLER:
             onceki = onceki_sonuclar.get((video_adi, etiket))
             if onceki is not None and os.path.exists(onceki["takip_csv"]):
-                # Bu deney daha önce tamamlanmış: yeniden çalıştırma, sonucu kullan
-                sonuc = onceki
-                kareler = dogrulama.kare_karsilastir(sonuc["takip_csv"], gt_yolu)
-                print(f"{video_adi:22s} {etiket:12s} (önceki sonuç kullanıldı)")
+                # Takip daha önce yapılmış: yeniden çalıştırma, metrikleri kayıtlı
+                # CSV'den yeniden hesapla (işlem hızı önceki ölçümden)
+                sonuc, kareler = sonuc_satiri(video_adi, etiket, tracker_adi, kalman_acik,
+                                              onceki["takip_csv"], onceki["fps_islem"])
+                print(f"{video_adi:22s} {etiket:12s} (kayıtlı takipten yeniden hesaplandı)")
                 sonuc_listesi.append(sonuc)
                 tum_kareler.append({"video": video_adi, "yontem": etiket,
                                     "kareler": kareler, "takip_csv": sonuc["takip_csv"]})
@@ -370,6 +386,8 @@ def main():
         ("basari_orani", "Başarı oranı (IoU ≥ 0.5)", "Senaryolara göre başarı oranı"),
         ("hassasiyet", "Hassasiyet (merkez hatası ≤ 20 px)", "Senaryolara göre hassasiyet"),
         ("track_loss_yuzdesi", "Track-loss yüzdesi (%)", "Senaryolara göre track-loss yüzdesi"),
+        ("kayma_yuzdesi", "Kayma yüzdesi (%) - OK ama IoU < 0.2",
+         "Senaryolara göre kayma (sessiz başarısızlık) yüzdesi"),
         ("fps_islem", "İşlem hızı (kare/saniye)", "Senaryolara göre işlem hızı"),
     ]
     for metrik, y_etiketi, baslik in grafikler:

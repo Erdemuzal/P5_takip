@@ -32,7 +32,8 @@ Amaç:
 
 Çalıştırma:
     python filtre_deneyi.py
-    python filtre_deneyi.py --devam          (çıktısı olan koşuları atla)
+    python filtre_deneyi.py --devam          (çıktısı olan koşularda takibi tekrarlama;
+                                              metrikleri kayıtlı CSV'den yeniden hesapla)
     python filtre_deneyi.py --filtre S5      (yalnızca adı S5 içeren videolar)
 
 Not: Bu betik işlem hızını da ölçer; çalışırken başka ağır iş çalıştırmayın.
@@ -88,14 +89,21 @@ def tek_kosu(video_adi, tracker_adi, filtre):
     takip_yolu = os.path.join(TAKIP_KLASORU, f"{govde}_{tracker_adi}_{filtre}.csv")
     rapor.csv_kaydet(oturum.kayitlar, takip_yolu)
 
-    metrikler = dogrulama.degerlendir(takip_yolu, gt_yolu, fps_islem=oturum.islem_fps())
+    return sonuc_satiri(video_adi, tracker_adi, filtre, takip_yolu,
+                        oturum.islem_fps(), oturum.filtre_ms_kare())
+
+
+def sonuc_satiri(video_adi, tracker_adi, filtre, takip_yolu, fps_islem, filtre_ms_kare):
+    """Kayıtlı takip CSV'sinden sonuç satırını üretir (yeni koşu veya --devam)."""
+    gt_yolu = veri_seti_listesi.gt_yolu_bul(video_adi)
+    metrikler = dogrulama.degerlendir(takip_yolu, gt_yolu, fps_islem=fps_islem)
     return {
         "video": video_adi,
         "senaryo": veri_seti_listesi.senaryo_bul(video_adi),
         "tracker": tracker_adi,
         "filtre": filtre,
         **metrikler,
-        "filtre_ms_kare": round(oturum.filtre_ms_kare(), 3),
+        "filtre_ms_kare": round(filtre_ms_kare, 3),
         "takip_csv": takip_yolu,
     }
 
@@ -114,7 +122,7 @@ def onceki_sonuclari_oku():
 # ---------------------------------------------------------------------------
 
 METRIKLER = ["ortalama_iou", "basari_orani", "hassasiyet", "track_loss_yuzdesi",
-             "yanlis_takip_sayisi", "fps_islem", "filtre_ms_kare"]
+             "yanlis_takip_sayisi", "kayma_yuzdesi", "fps_islem", "filtre_ms_kare"]
 
 
 def ozet_tablosu(sonuclar):
@@ -126,7 +134,7 @@ def ozet_tablosu(sonuclar):
 
     # Aynı tracker ve senaryoda "yok" filtresine göre fark (pozitif = filtre iyileştirdi)
     temel = ozet[ozet["filtre"] == "yok"].set_index(["tracker", "senaryo"])
-    for metrik in ["ortalama_iou", "track_loss_yuzdesi"]:
+    for metrik in ["ortalama_iou", "track_loss_yuzdesi", "kayma_yuzdesi"]:
         ozet[metrik + "_farki"] = [
             satir[metrik] - temel.loc[(satir["tracker"], satir["senaryo"]), metrik]
             for _, satir in ozet.iterrows()
@@ -264,8 +272,10 @@ def main():
             for filtre in on_isleme.FILTRELER:
                 eski = onceki.get((video_adi, tracker_adi, filtre))
                 if eski is not None and os.path.exists(eski["takip_csv"]):
-                    satirlar.append(eski)
-                    print(f"{video_adi:22s} {tracker_adi:4s} {filtre:15s} (önceki sonuç kullanıldı)")
+                    # Takibi tekrarlama; metrikleri kayıtlı CSV'den yeniden hesapla
+                    satirlar.append(sonuc_satiri(video_adi, tracker_adi, filtre, eski["takip_csv"],
+                                                 eski["fps_islem"], eski["filtre_ms_kare"]))
+                    print(f"{video_adi:22s} {tracker_adi:4s} {filtre:15s} (kayıtlı takipten yeniden hesaplandı)")
                     continue
 
                 satir = tek_kosu(video_adi, tracker_adi, filtre)
@@ -304,7 +314,7 @@ def main():
     tumu = ozet[ozet["senaryo"] == "Tümü"]
     print("\nTÜM VİDEOLAR - FİLTRE x TRACKER")
     print(tumu[["filtre", "tracker", "ortalama_iou", "ortalama_iou_farki", "basari_orani",
-                "track_loss_yuzdesi", "fps_islem", "filtre_ms_kare"]].to_string(index=False))
+                "track_loss_yuzdesi", "kayma_yuzdesi", "fps_islem", "filtre_ms_kare"]].to_string(index=False))
     print("\nFİLTRE SÜRESİ (640x480)")
     print(sure_olcumu.to_string(index=False))
     print(f"\nÇıktılar: {CIKTI_KLASORU}/")

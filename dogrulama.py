@@ -15,12 +15,17 @@ Değerlendirme kuralları (yalnızca GT satırı olan kareler değerlendirilir):
     GT var  + takip LOST -> IoU = 0 sayılır; merkez hatası ortalamaya girmez
     GT boş  + takip LOST -> doğru davranış; IoU hesabına girmez
     GT boş  + takip OK   -> "yanlış takip" karesi olarak sayılır
+    GT var  + takip OK ama IoU < 0.2 -> "kayma" karesi: tracker "buldum" diyor
+                            ama kutu hedefin üzerinde değil (sessiz başarısızlık).
+                            Bu kareler diğer metriklerde eskisi gibi "GT var + OK"
+                            sayılır; kayma yalnızca ek bir sayaçtır.
 
 Metrikler:
     IoU            = kesişim alanı / birleşim alanı            (0 .. 1)
     Merkez hatası  = iki kutunun merkezleri arasındaki uzaklık  (piksel)
     Başarı oranı   = IoU >= 0.5 olan karelerin oranı
     Hassasiyet     = merkez hatası <= 20 px olan karelerin oranı
+    Kayma yüzdesi  = kayma karesi sayısı / GT'si dolu kare sayısı * 100
 """
 
 import math
@@ -33,6 +38,22 @@ import pandas as pd
 
 IOU_ESIGI = 0.5           # başarı oranı için IoU eşiği
 MERKEZ_ESIGI = 20         # hassasiyet için merkez hatası eşiği (piksel)
+
+# Kayma eşiği: takip "OK" iken IoU bu değerin altındaysa kutu hedeften kaymış
+# sayılır. 0.2 seçildi çünkü:
+#   - Aynı boyuttaki iki kutu için IoU = 0.2, kutuların alanlarının yalnızca
+#     üçte biri kadar örtüşmesi demektir; bu noktada kutu artık hedefi değil
+#     büyük ölçüde arka planı içerir.
+#   - Başarı ölçütü olan 0.5'in oldukça altındadır; böylece biraz kaymış ama
+#     hâlâ hedefin üzerinde duran kutular (ör. ölçek hatası) "kayma" sayılmaz,
+#     yalnızca açıkça yanlış yerdeki kutular sayılır.
+#   - Kod tabanında örnek kare seçiminde de "kutu hedeften kaymış" için aynı
+#     0.2 sınırı kullanılıyordu (deney_calistir.py).
+KAYMA_IOU_ESIGI = 0.2
+
+# Kare kategorileri (kare_karsilastir'in "durum" sütunu)
+OK_DURUMLARI = ("eslesme", "kayma")             # GT var + takip OK
+GT_DOLU_DURUMLARI = ("eslesme", "kayma", "kayip")  # GT var (takip OK veya LOST)
 
 
 def iou(bbox1, bbox2):
@@ -96,10 +117,12 @@ def kare_karsilastir(takip_csv_yolu, gt_csv_yolu):
     Çıktı:
         pandas.DataFrame: GT'si olan her kare için bir satır. Sütunlar:
             - "frame"
-            - "durum": "eslesme" (GT var + OK), "kayip" (GT var + LOST),
+            - "durum": "eslesme" (GT var + OK, IoU >= 0.2),
+                       "kayma" (GT var + OK ama IoU < 0.2),
+                       "kayip" (GT var + LOST),
                        "dogru_kayip" (GT boş + LOST), "yanlis_takip" (GT boş + OK)
-            - "iou": eslesme için hesaplanan değer, kayip için 0, diğerleri boş
-            - "merkez_hatasi": yalnızca eslesme için dolu
+            - "iou": eslesme/kayma için hesaplanan değer, kayip için 0, diğerleri boş
+            - "merkez_hatasi": yalnızca eslesme/kayma için dolu
     """
     takip = pd.read_csv(takip_csv_yolu)
     gt = pd.read_csv(gt_csv_yolu)
@@ -115,8 +138,10 @@ def kare_karsilastir(takip_csv_yolu, gt_csv_yolu):
         if gt_var and takip_ok:
             gt_kutu = (satir["x_gt"], satir["y_gt"], satir["w_gt"], satir["h_gt"])
             takip_kutu = (satir["x"], satir["y"], satir["w"], satir["h"])
-            satirlar.append({"frame": int(satir["frame"]), "durum": "eslesme",
-                             "iou": iou(gt_kutu, takip_kutu),
+            deger = iou(gt_kutu, takip_kutu)
+            durum = "kayma" if deger < KAYMA_IOU_ESIGI else "eslesme"
+            satirlar.append({"frame": int(satir["frame"]), "durum": durum,
+                             "iou": deger,
                              "merkez_hatasi": merkez_hatasi(gt_kutu, takip_kutu)})
         elif gt_var and not takip_ok:
             satirlar.append({"frame": int(satir["frame"]), "durum": "kayip",
@@ -151,19 +176,22 @@ def degerlendir(takip_csv_yolu, gt_csv_yolu, fps_islem=None):
               oranı (0..1); kayıp kareler başarısız sayılır
             - "track_loss_yuzdesi" (float): LOST kare sayısı / toplam kare * 100
             - "yanlis_takip_sayisi" (int): GT boşken takibin OK dediği kare sayısı
+            - "kayma_yuzdesi" (float): GT varken takibin OK dediği ama IoU'nun
+              0.2'nin altında kaldığı karelerin, GT'si dolu karelere oranı (%)
             - "fps_islem" (float | None): saniyede işlenen kare sayısı
 
     Örnek:
         >>> degerlendir("ciktilar/S1_normal_01_CSRT.csv", "ground_truth/S1_normal_01_gt.csv")
         {'ortalama_iou': 0.91, 'ortalama_merkez_hatasi': 2.4, 'basari_orani': 1.0,
          'hassasiyet': 1.0, 'track_loss_yuzdesi': 0.0, 'yanlis_takip_sayisi': 0,
-         'fps_islem': None}
+         'kayma_yuzdesi': 0.0, 'fps_islem': None}
     """
     kareler = kare_karsilastir(takip_csv_yolu, gt_csv_yolu)
 
-    # GT'nin dolu olduğu kareler: "eslesme" ve "kayip"
-    gt_li = kareler[kareler["durum"].isin(["eslesme", "kayip"])]
-    eslesen = kareler[kareler["durum"] == "eslesme"]
+    # GT'nin dolu olduğu kareler. Kayma kareleri de takip OK olduğu için eski
+    # metriklerde "GT var + OK" sayılır; böylece eski sonuçlar değişmez.
+    gt_li = kareler[kareler["durum"].isin(GT_DOLU_DURUMLARI)]
+    eslesen = kareler[kareler["durum"].isin(OK_DURUMLARI)]
     gt_li_sayisi = len(gt_li)
 
     if gt_li_sayisi > 0:
@@ -173,6 +201,9 @@ def degerlendir(takip_csv_yolu, gt_csv_yolu, fps_islem=None):
         hassasiyet = float((eslesen["merkez_hatasi"] <= MERKEZ_ESIGI).sum() / gt_li_sayisi)
     else:
         ortalama_iou = basari_orani = hassasiyet = 0.0
+
+    kayma_sayisi = int((kareler["durum"] == "kayma").sum())
+    kayma_yuzdesi = 100 * kayma_sayisi / gt_li_sayisi if gt_li_sayisi > 0 else 0.0
 
     ortalama_hata = float(eslesen["merkez_hatasi"].mean()) if len(eslesen) > 0 else float("nan")
 
@@ -188,6 +219,7 @@ def degerlendir(takip_csv_yolu, gt_csv_yolu, fps_islem=None):
         "hassasiyet": round(hassasiyet, 4),
         "track_loss_yuzdesi": round(track_loss, 2),
         "yanlis_takip_sayisi": int((kareler["durum"] == "yanlis_takip").sum()),
+        "kayma_yuzdesi": round(kayma_yuzdesi, 2),
         "fps_islem": None if fps_islem is None else round(fps_islem, 1),
     }
 
