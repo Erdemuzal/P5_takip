@@ -47,7 +47,8 @@ SICRAMA_KATSAYISI = 2.0
 class TakipOturumu:
     """Tek bir hedefin bir video boyunca takibini yürütür."""
 
-    def __init__(self, fps, tracker_adi="CSRT", kalman_acik=False, on_isleme_filtresi="yok"):
+    def __init__(self, fps, tracker_adi="CSRT", kalman_acik=False, on_isleme_filtresi="yok",
+                 on_isleme_parametresi=None):
         """
         Girdi:
             fps (float): Videonun fps değeri (zaman ve hız hesabı için).
@@ -55,6 +56,8 @@ class TakipOturumu:
             kalman_acik (bool): True ise Kalman tahmini ve yeniden tespit kullanılır.
             on_isleme_filtresi (str): Karelere uygulanacak ön işleme filtresi
                 (on_isleme.FILTRELER'den biri; varsayılan "yok").
+            on_isleme_parametresi (float | None): Filtre parametresi (yalnızca
+                parametre taraması için; bkz. on_isleme.on_isle). None = varsayılan.
         """
         if on_isleme_filtresi not in on_isleme.FILTRELER:
             raise ValueError(f"Bilinmeyen filtre: {on_isleme_filtresi}")
@@ -63,6 +66,7 @@ class TakipOturumu:
         self.tracker_adi = tracker_adi
         self.kalman_acik = kalman_acik
         self.on_isleme_filtresi = on_isleme_filtresi
+        self.on_isleme_parametresi = on_isleme_parametresi
 
         self.tracker = None
         self.kayitlar = []         # her kare için bir kayıt (CSV satırı)
@@ -93,7 +97,7 @@ class TakipOturumu:
 
         # Tracker, takip sırasında gördüğü kareyle aynı biçimde (filtreli)
         # başlatılmalıdır; yoksa öğrendiği görünüm ile aradığı görünüm farklı olur.
-        islenmis = on_isleme.on_isle(kare, self.on_isleme_filtresi)
+        islenmis = on_isleme.on_isle(kare, self.on_isleme_filtresi, self.on_isleme_parametresi)
 
         self.tracker = tracker.tracker_olustur(self.tracker_adi)
         tracker.tracker_baslat(self.tracker, islenmis, (x, y, w, h))
@@ -123,7 +127,7 @@ class TakipOturumu:
         baslangic = time.perf_counter()
 
         # 1) Ön işleme filtresi (süresi ayrıca ölçülür)
-        islenmis = on_isleme.on_isle(kare, self.on_isleme_filtresi)
+        islenmis = on_isleme.on_isle(kare, self.on_isleme_filtresi, self.on_isleme_parametresi)
         self.filtre_suresi += time.perf_counter() - baslangic
 
         # 2) Takip filtreli kare üzerinde yapılır
@@ -245,7 +249,7 @@ class TakipOturumu:
 
 def videoyu_isle(video_yolu, bbox, tracker_adi="CSRT", kalman_acik=False,
                  baslangic_karesi=0, islenmis_video_yolu=None, goster=False,
-                 on_isleme_filtresi="yok"):
+                 on_isleme_filtresi="yok", on_isleme_parametresi=None):
     """Bir videoyu baştan sona takip eder (arayüz olmadan).
 
     Komut satırı modu ve deney betiği bu fonksiyonu kullanır.
@@ -287,7 +291,8 @@ def videoyu_isle(video_yolu, bbox, tracker_adi="CSRT", kalman_acik=False,
         raise IOError(f"Videodan kare okunamadı: {video_yolu}")
     ilk_kare = kare.copy()
 
-    oturum = TakipOturumu(bilgi["fps"], tracker_adi, kalman_acik, on_isleme_filtresi)
+    oturum = TakipOturumu(bilgi["fps"], tracker_adi, kalman_acik, on_isleme_filtresi,
+                          on_isleme_parametresi)
     kayit = oturum.baslat(kare, bbox, baslangic_karesi)
 
     yazici = None

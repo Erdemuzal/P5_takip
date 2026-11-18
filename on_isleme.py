@@ -87,16 +87,35 @@ FILTRE_ACIKLAMALARI = {
     "clahe": "CLAHE (düşük ışıkta kontrast iyileştirme)",
 }
 
-# CLAHE nesnesi bir kez oluşturulur ve her karede yeniden kullanılır
-_clahe = cv2.createCLAHE(clipLimit=CLAHE_KIRPMA, tileGridSize=CLAHE_IZGARA)
+# CLAHE nesneleri kırpma sınırına göre bir kez oluşturulur ve yeniden kullanılır
+_clahe_nesneleri = {}
 
 
-def on_isle(kare, filtre_adi="yok"):
+def gauss_cekirdek_boyutu(sigma):
+    """Sigma'dan çekirdek boyutunu türetir: yarıçap = 2 * sigma (yuvarlanmış).
+
+    Gauss eğrisinin değeri merkezden 2 sigma uzakta tepe değerinin yaklaşık
+    %13'üne iner; bu noktadan sonraki ağırlıklar küçüktür. Varsayılan
+    sigma = 1.0 için boyut 5 olur (GAUSS_CEKIRDEK ile aynı).
+
+    Örnek:
+        >>> gauss_cekirdek_boyutu(0.5), gauss_cekirdek_boyutu(1.0), gauss_cekirdek_boyutu(2.0)
+        (3, 5, 9)
+    """
+    yaricap = max(1, int(round(2 * sigma)))
+    return 2 * yaricap + 1
+
+
+def on_isle(kare, filtre_adi="yok", parametre=None):
     """Kareye seçilen ön işleme filtresini uygular.
 
     Girdi:
         kare (numpy.ndarray): BGR kare (H x W x 3, uint8).
         filtre_adi (str): FILTRELER içindeki adlardan biri.
+        parametre (float | None): Yalnızca parametre taraması için kullanılır.
+            "gauss" için sigma (çekirdek boyutu sigma'dan türetilir),
+            "clahe" için kırpma sınırı (clipLimit). None ise dosyanın başındaki
+            varsayılan değerler kullanılır. Diğer filtrelerde yok sayılır.
 
     Çıktı:
         numpy.ndarray: Aynı boyut ve veri tipinde (uint8) filtrelenmiş BGR kare.
@@ -114,7 +133,10 @@ def on_isle(kare, filtre_adi="yok"):
         return kare
 
     if filtre_adi == "gauss":
-        return cv2.GaussianBlur(kare, GAUSS_CEKIRDEK, GAUSS_SIGMA)
+        if parametre is None:
+            return cv2.GaussianBlur(kare, GAUSS_CEKIRDEK, GAUSS_SIGMA)
+        boyut = gauss_cekirdek_boyutu(parametre)
+        return cv2.GaussianBlur(kare, (boyut, boyut), parametre)
 
     if filtre_adi == "medyan":
         return cv2.medianBlur(kare, MEDYAN_PENCERE)
@@ -126,7 +148,7 @@ def on_isle(kare, filtre_adi="yok"):
         return keskinlestir(kare)
 
     if filtre_adi == "clahe":
-        return clahe_uygula(kare)
+        return clahe_uygula(kare, CLAHE_KIRPMA if parametre is None else parametre)
 
     raise ValueError(f"Bilinmeyen filtre: {filtre_adi}. Seçenekler: {FILTRELER}")
 
@@ -143,13 +165,15 @@ def keskinlestir(kare):
     return np.clip(sonuc, 0, 255).astype(np.uint8)
 
 
-def clahe_uygula(kare):
+def clahe_uygula(kare, kirpma=CLAHE_KIRPMA):
     """CLAHE'yi yalnızca LAB renk uzayının L (aydınlık) kanalına uygular.
 
     Renk bilgisi (a, b kanalları) değiştirilmez; böylece renk tonları bozulmadan
     yalnızca parlaklık ve yerel kontrast iyileşir.
     """
+    if kirpma not in _clahe_nesneleri:
+        _clahe_nesneleri[kirpma] = cv2.createCLAHE(clipLimit=kirpma, tileGridSize=CLAHE_IZGARA)
     lab = cv2.cvtColor(kare, cv2.COLOR_BGR2LAB)
     aydinlik, a, b = cv2.split(lab)
-    aydinlik = _clahe.apply(aydinlik)
+    aydinlik = _clahe_nesneleri[kirpma].apply(aydinlik)
     return cv2.cvtColor(cv2.merge((aydinlik, a, b)), cv2.COLOR_LAB2BGR)
