@@ -166,9 +166,12 @@ kareden alınır. Çıktılar (`ciktilar/` klasörüne):
 - `ornek_kareler/`: her senaryo için bir başarılı ve bir başarısız örnek
 
 Seçenekler: `--video-kaydet` (işlenmiş videoları da kaydeder),
-`--filtre S3` (yalnızca adı `S3` içeren videolar), `--devam` (yalnızca eksik
-deneyleri çalıştırır; çıktısı zaten bulunan deneylerin önceki sonuçlarını
-kullanır; yarıda kalan bir çalıştırmayı sürdürmek veya yeni video eklemek için).
+`--filtre S3` (yalnızca adı `S3` içeren videolar), `--devam` (takip CSV'si
+zaten bulunan deneylerde takibi tekrarlamaz, metrikleri kayıtlı CSV'den
+yeniden hesaplar ve işlem hızını önceki ölçümden alır; yarıda kalan bir
+çalıştırmayı sürdürmek, yeni video eklemek veya yeni bir metriği eski
+koşulara uygulamak için). Aynı `--devam` davranışı `kcf_esik_deneyi.py`,
+`filtre_deneyi.py` ve `parametre_taramasi.py` için de geçerlidir.
 
 ### Ek deney: KCF kayıp eşiği
 
@@ -189,10 +192,11 @@ Değerlendirme kuralları:
 | var   | LOST  | IoU = 0; merkez hatası ortalamaya girmez           |
 | boş   | LOST  | Doğru davranış; IoU hesabına girmez                |
 | boş   | OK    | "Yanlış takip" karesi olarak sayılır               |
+| var   | OK, IoU < 0.2 | "Kayma" karesi: tracker "buldum" diyor ama kutu hedefte değil (sessiz başarısızlık). Diğer metriklerde yine "GT var + OK" sayılır |
 
 Metrikler: ortalama IoU, ortalama merkez hatası, başarı oranı (IoU ≥ 0.5),
 hassasiyet (merkez hatası ≤ 20 px), track-loss yüzdesi, yanlış takip sayısı,
-işlem hızı (kare/saniye).
+kayma yüzdesi (kayma kareleri / GT'si dolu kareler), işlem hızı (kare/saniye).
 
 ## Ön işleme filtreleri
 
@@ -219,7 +223,11 @@ python filtre_deneyi.py              # tüm videolar x 6 filtre x CSRT/KCF (Kalm
 python filtre_deneyi.py --devam      # yalnızca eksik koşular
 python filtre_deneyi.py --filtre S5  # yalnızca adı S5 içeren videolar
 python filtre_gorselleri.py          # rapor için önce/sonra, spektrum ve çekirdek görselleri
+python parametre_taramasi.py         # Gauss sigma {0.5,1,2} ve CLAHE clipLimit {1,2,4} taraması
 ```
+
+Tarama çıktıları: `ciktilar/parametre_taramasi/` (`tarama_sonuclari.csv`,
+`tarama_ozeti.csv`, `grafikler/iou_parametre.png`).
 
 Çıktılar: `ciktilar/filtre_deneyi/` (`filtre_sonuclari.csv`, `filtre_ozeti.csv`,
 `filtre_sure_olcumu.csv`, `grafikler/`) ve `ciktilar/filtre_gorselleri/`.
@@ -266,6 +274,7 @@ P5_takip/
 ├── on_isleme.py          # ön işleme filtreleri (varsayılan: yok)
 ├── filtre_deneyi.py      # ön işleme filtrelerinin etkisini ölçen deney
 ├── filtre_gorselleri.py  # filtre görselleri (önce/sonra, FFT, çekirdek)
+├── parametre_taramasi.py # Gauss sigma ve CLAHE clipLimit taraması
 ├── sentetik_video.py     # sentetik test videoları
 ├── veri_seti_indir.py    # OTB-100 indirme ve dönüştürme
 ├── veri_seti_listesi.py  # veri_seti/liste.csv üretimi

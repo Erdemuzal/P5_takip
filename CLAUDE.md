@@ -54,6 +54,7 @@ Senaryolar: S1 normal, S2 hızlı, S3 kapanma, S4 kadrajdan çıkma, S5 kamera/�
 | `on_isleme.py` | Ön işleme filtreleri (`on_isle(kare, filtre_adi)`); varsayılan `"yok"` |
 | `filtre_deneyi.py` | 25 video × 6 filtre × CSRT/KCF (Kalman kapalı); `--devam`, `--filtre` |
 | `filtre_gorselleri.py` | Önce/sonra, FFT spektrumu, çekirdek/frekans yanıtı görselleri |
+| `parametre_taramasi.py` | Gauss σ {0.5,1,2} × CLAHE clipLimit {1,2,4}, CSRT/KCF, Kalman kapalı |
 | `sentetik_video.py`, `veri_seti_indir.py`, `veri_seti_listesi.py`, `gt_etiketle.py` | Veri seti |
 | `rapor_olustur.py`, `sunum_olustur.py` | docx rapor ve pptx sunum taslakları |
 | `tests/` | pytest |
@@ -79,6 +80,22 @@ Senaryolar: S1 normal, S2 hızlı, S3 kapanma, S4 kadrajdan çıkma, S5 kamera/�
   CSRT HOG + CN + gri ton kullanır. CSRT'nin `psr_threshold`'u aslında tepe
   değeriyle karşılaştırılır (kaynak koddan doğrulandı).
 - CSRT kayıptan sonra neredeyse hiç toparlanmaz (175 Kalman'sız koşudan 1'i).
+- **Kayma metriği** (`dogrulama.KAYMA_IOU_ESIGI = 0.2`): GT var + OK + IoU < 0.2
+  kareleri; `kayma_yuzdesi`. Eski metrik tanımları değişmedi (kayma kareleri
+  yine "GT var + OK" sayılır). Ana deney ortalaması: CSRT %0.37, CSRT+Kalman
+  %3.11, KCF %0.00, KCF+Kalman %4.34 (yeniden tespit bazen yanlış yere
+  kilitleniyor: Biker %52-60). Twinnings + CSRT + CLAHE: %44.8.
+- Tüm deney betiklerinde `--devam` = takibi tekrarlama, metrikleri kayıtlı
+  CSV'den yeniden hesapla, işlem hızını önceki ölçümden al.
+- `on_isle(kare, filtre_adi, parametre=None)`: parametre yalnızca tarama için
+  (gauss: σ, çekirdek yarıçapı = 2σ; clahe: clipLimit); None = varsayılan.
+- Parametre taraması: sonuç değişmedi. Hafif ayarlar ≈ nötr, güçlü ayarlar
+  CSRT'ye zarar (CLAHE clip 4.0: −0.050, CarDark −0.33). CSRT + CLAHE'nin
+  +0.015'i yalnızca clip 2.0'da var (Suv'a bağlı, ayara çok duyarlı).
+- Ayrı çalıştırmalar arasında fps ≈ %5-10 oynuyor; fps yalnızca aynı
+  çalıştırma içinde karşılaştırılmalı.
+- OpenCV bilateralFilter (8 bit, 3 kanal): renk uzaklığı = |Δb|+|Δg|+|Δr| (L1),
+  komşuluk yarıçapı d/2 olan daire (kaynak koddan doğrulandı).
 - OTB resmî sitesi 404; diziler Internet Archive'daki resmî zip'lerden
   indirildi, 30 fps kabul edildi (bkz. `veri_seti/KAYNAKLAR.md`).
 
@@ -90,6 +107,10 @@ Senaryolar: S1 normal, S2 hızlı, S3 kapanma, S4 kadrajdan çıkma, S5 kamera/�
   entegrasyonu, 300 koşuluk `filtre_deneyi.py`, `filtre_gorselleri.py`,
   `rapor/FILTRELER.md` (Bölüm A: sistem içindeki filtreler, Bölüm B: ölçülen
   ön işleme etkileri). docx/pptx taslakları bu çalışmayı henüz içermiyor.
+- Kayma metriği eklendi ve tüm kayıtlı koşulara (100 + 75 + 300) uygulandı;
+  parametre taraması (300 koşu) yapıldı; FILTRELER.md B.1, B.4, B.6, B.7,
+  B.8 (tarama), B.9 ve A.10 güncellendi. docx/pptx kayma metriğini henüz
+  içermiyor (yeniden üretilmeleri gerekir).
 
 ## Yapılacaklar (kullanıcı)
 
@@ -99,6 +120,5 @@ Senaryolar: S1 normal, S2 hızlı, S3 kapanma, S4 kadrajdan çıkma, S5 kamera/�
 - Sunum provası (`rapor/DEMO_PLANI.md`).
 - LaTeX rapor (sonraki adım; henüz başlanmadı). Filtreler bölümü için kaynak:
   `rapor/FILTRELER.md` ve `ciktilar/filtre_gorselleri/`.
-- FILTRELER.md'deki `[DOĞRULA]` (bilateral renk uzaklığı) kontrol edilmeli.
 - `rapor_olustur.py` ile docx yeniden üretilecekse önce açık docx kapatılmalı
   (CSRT toparlanma cümlesi üreticide güncellendi, docx'te henüz eski hali var).

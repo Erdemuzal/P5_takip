@@ -58,3 +58,23 @@ def test_keskinlestirme_kenar_kontrastini_artirir():
     # Kenarın hemen sağı daha parlak, hemen solu daha karanlık (en fazla 0) olmalı
     assert sonuc[10, 10, 0] > 100
     assert sonuc[10, 9, 0] <= 0 + 1
+
+
+def test_parametre_varsayilanla_ayni(ornek_kare):
+    """Taramadaki sigma = 1.0 ve clipLimit = 2.0, varsayılan ayarla birebir aynı olmalı."""
+    assert np.array_equal(on_isleme.on_isle(ornek_kare, "gauss", 1.0),
+                          on_isleme.on_isle(ornek_kare, "gauss"))
+    assert np.array_equal(on_isleme.on_isle(ornek_kare, "clahe", 2.0),
+                          on_isleme.on_isle(ornek_kare, "clahe"))
+
+
+def test_gauss_cekirdek_boyutu_sigmadan_turetilir():
+    assert [on_isleme.gauss_cekirdek_boyutu(s) for s in (0.5, 1.0, 2.0)] == [3, 5, 9]
+
+
+def test_gauss_sigma_buyudukce_daha_cok_yumusatir():
+    """Daha büyük sigma, gürültüyü daha çok bastırmalı (alçak geçiren kesim frekansı düşer)."""
+    rastgele = np.random.default_rng(2)
+    gurultulu = np.clip(128 + rastgele.normal(0, 20, (100, 100, 3)), 0, 255).astype(np.uint8)
+    sapmalar = [on_isleme.on_isle(gurultulu, "gauss", s).astype(float).std() for s in (0.5, 1.0, 2.0)]
+    assert sapmalar[0] > sapmalar[1] > sapmalar[2]

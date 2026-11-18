@@ -27,6 +27,9 @@ birebir aynıydı):
 - `modules/tracking/src/trackerKCF.cpp`
 - `modules/tracking/src/trackerCSRT.cpp`, `trackerCSRTUtils.cpp`,
   `trackerCSRTSegmentation.cpp`, `trackerCSRTScaleEstimation.cpp`
+- Bilateral filtre için (B.4): `opencv` deposu,
+  `modules/imgproc/src/bilateral_filter.dispatch.cpp` ve
+  `bilateral_filter.simd.hpp` (5.x dalı, Kasım 2026)
 
 Projede kurulu olan paket `opencv-contrib-python==5.0.0.93`'tür. Kurulu
 sürümün varsayılan parametreleri Python'dan okunmuş ve kaynak koddaki
@@ -301,6 +304,18 @@ olarak sunulmamalıdır.
 aramasını doğru yere yönlendirmek. Tahmin edilen kareler CSV'ye yine LOST
 olarak yazılır.
 
+**Ölçülen yan etki (kayma metriği, B.1'e bakın):** Kalman + şablonla yeniden
+tespit ortalama IoU'yu artırsa da bazı videolarda tracker'ı **yanlış bir
+yerde yeniden başlatıyor**; sonrasında tracker "OK" demeye devam ediyor ama
+kutu hedefte değil. Ana deneyde (25 video) kayma yüzdesi ortalaması:
+CSRT %0.37, CSRT+Kalman %3.11, KCF %0.00, KCF+Kalman %4.34. En kötü örnekler:
+S4_cikis_04 (Biker) CSRT+Kalman %52.1, KCF+Kalman %59.9; S2_hizli_04 (Deer)
+KCF+Kalman %21.1; S4_cikis_03 (Suv) CSRT+Kalman %21.2; S5_kamera_03
+(CarDark) KCF+Kalman %19.8. Yani yeniden tespit, "kayıp" karelerinin bir
+kısmını "sessiz başarısızlık" karelerine çevirebiliyor; şablon eşleştirme
+eşiği (0.65) benzer görünümlü arka plan bölgelerini elemeye her zaman
+yetmiyor.
+
 ### A.11 Bizim kodumuzdaki diğer küçük işlemler
 
 - `rapor.py`: Türkçe yazı çizimi için kare BGR → RGB → Pillow → BGR çevrilir;
@@ -355,6 +370,27 @@ aynen geçerlidir.
 | clahe | KCF | **0.390** | **+0.012** | 0.456 | 55.5 | 239.9 | 1.56 |
 
 Yanlış takip sayısı (GT boşken takibin "OK" dediği kare) tüm koşularda 0'dır.
+
+**Kayma yüzdesi** (GT varken takibin "OK" dediği ama IoU'nun 0.2'nin altında
+kaldığı kareler / GT'si dolu kareler; `dogrulama.KAYMA_IOU_ESIGI = 0.2`). Bu
+metrik sonradan eklendi ve 300 koşunun tamamı için kayıtlı takip CSV'lerinden
+yeniden hesaplandı (takip tekrarlanmadı; eski metrikler birebir aynı kaldı):
+
+| Filtre | CSRT kayma (%) | KCF kayma (%) |
+|---|---|---|
+| yok | 0.37 | 0.00 |
+| gauss | 0.91 | 0.00 |
+| medyan | 0.33 | 0.00 |
+| bilateral | 0.41 | 0.00 |
+| keskinlestirme | 0.55 | 0.00 |
+| clahe | **2.11** | 0.00 |
+
+CSRT + CLAHE'nin %2.11'lik ortalamasının neredeyse tamamı tek bir videodan
+geliyor: S1_normal_05 (Twinnings) **%44.8** (B.6). Gauss'taki artış Suv (%8.2)
+ve Biker (%8.5) kaynaklı. KCF hiçbir filtreyle kaymadı: emin olmadığında
+"kayıp" bildiriyor (varsayılan `detect_thresh = 0.5`). Karşılaştırma için KCF
+eşik deneyinde eşik 0.3'e indirilince kayma %1.3'e, 0'a indirilince %14.8'e
+çıkıyor; yani KCF'nin "hiç kaymaması" sıkı eşiğinin bir sonucu.
 
 **Kaç videoda iyileştirdi / kötüleştirdi?** (IoU farkı ±0.02 eşiğiyle, 25 video)
 
@@ -460,14 +496,33 @@ büyük iyileşme tek bir videoya bağlıdır ve genellenmemelidir.
     I'(p) = (1 / W_p) · Σ_q  G_uzay(‖p − q‖) · G_renk(|I(p) − I(q)|) · I(q)
 
 `G_uzay` ve `G_renk` Gauss ağırlıklarıdır (σ_uzay = 50, σ_renk = 50), `W_p`
-ağırlıkların toplamıdır; komşuluk çapı d = 7. Renkli görüntüde renk farkının
-OpenCV'de üç kanaldaki mutlak farkların toplamı olarak alındığını
-düşünüyorum **[DOĞRULA: OpenCV `bilateralFilter` kaynak kodundan kontrol
-edilmedi]**.
+ağırlıkların toplamıdır.
 
-Not: σ_uzay = 50, 7 piksellik komşuluğa göre çok büyüktür; bu yüzden uzamsal
-ağırlık komşuluk içinde neredeyse sabittir ve filtreyi asıl belirleyen renk
-terimidir. Yani filtre pratikte "rengi benzer olan komşuların ortalaması"dır.
+**OpenCV'de nasıl hesaplandığı (kaynak koddan doğrulandı):**
+`opencv` deposu, `modules/imgproc/src/bilateral_filter.dispatch.cpp` ve
+`bilateral_filter.simd.hpp` (5.x dalı; 4.x'teki SIMD dosyası birebir aynı),
+8 bitlik görüntü yolu:
+
+- Komşuluk yarıçapı `radius = d / 2 = 3`. Komşuluk 7×7'lik bir kare değil,
+  **yarıçapı 3 olan bir dairedir**: merkeze uzaklığı 3'ten büyük noktalar
+  atlanır (`if (r > radius) continue`).
+- Uzamsal ağırlık: `exp(−r² / (2 σ_uzay²))`.
+- Renk ağırlığı önceden bir tabloya yazılır: `color_weight[i] = exp(−i² /
+  (2 σ_renk²))`, tablo boyutu `kanal sayısı × 256`.
+- Renkli (3 kanallı) görüntüde tablo indeksi **üç kanaldaki mutlak
+  farkların toplamıdır** (L1 uzaklığı):
+  `color_weight[|b − b₀| + |g − g₀| + |r − r₀|]`. Gri görüntüde tek kanalın
+  mutlak farkıdır.
+
+Sonuç: renk terimi her kanal için ayrı değil, toplam L1 farkı üzerinden
+çalışır. Örneğin her kanalda 20 birimlik bir fark, L1 = 60 eder ve ağırlık
+`exp(−60² / 5000) ≈ 0.49` olur; yani σ_renk = 50 kanal başına
+düşünüldüğünden daha seçicidir.
+
+Not: σ_uzay = 50, yarıçapı 3 piksellik komşuluğa göre çok büyüktür; bu yüzden
+uzamsal ağırlık komşuluk içinde neredeyse sabittir (en uzak noktada
+`exp(−9 / 5000) ≈ 0.998`) ve filtreyi asıl belirleyen renk terimidir. Yani
+filtre pratikte "rengi benzer olan komşuların ortalaması"dır.
 
 **Tür:** **Doğrusal olmayan, kenar koruyan yumuşatma.** Düz bölgelerde alçak
 geçiren gibi davranır, kenarlarda (renk farkı büyükse) yumuşatma yapmaz.
@@ -569,8 +624,9 @@ yardım; iyi aydınlatılmış videolarda nötr veya hafif zarar.
   - KCF, S3_kapanma_05 (Coupon): **+0.42**; kayıp %50 → %2 (başarılı karelerde
     IoU 0.91). Gerçek bir iyileşme.
   - CSRT, S1_normal_05 (Twinnings): kayıp %47.9 → %0, **ama IoU yalnızca
-    +0.02.** İnceleme: tracker 211 karede "OK" dediği halde kutu hedefin
-    üzerinde değil (IoU < 0.2). Yani CLAHE burada kaybı önlemedi,
+    +0.02.** Kayma metriği bunu doğrudan gösteriyor: **kayma yüzdesi %0'dan
+    %44.8'e** çıktı (471 GT'li karenin 211'inde tracker "OK" dediği halde
+    kutu hedefin üzerinde değil, IoU < 0.2). Yani CLAHE burada kaybı önlemedi,
     **tracker'ın kaybı fark etmesini engelledi** (sessiz başarısızlık). Bu,
     dürüstçe "LOST" bildirmekten daha kötüdür. "Track-loss azaldı" her zaman
     "takip iyileşti" demek değildir.
@@ -609,10 +665,12 @@ rapordaki KCF eşik deneyi).
    tutunamamasını değiştiriyor. Bu tür etkiler küçük değişikliklere çok
    duyarlıdır ve yeni videolarda tekrarlanacağı garanti değildir.
 5. **"Daha az kayıp" ≠ "daha iyi takip":** Twinnings + CLAHE örneğinde kayıp
-   bildirimi ortadan kalktı ama kutu yanlış yerdeydi. Bizim "yanlış takip"
-   metriğimiz yalnızca GT'nin boş olduğu kareleri saydığı için bunu
-   yakalayamıyor; bu yüzden IoU ile başarılı karelerdeki IoU birlikte
-   okunmalıdır.
+   bildirimi ortadan kalktı ama kutu yanlış yerdeydi. "Yanlış takip"
+   metriği yalnızca GT'nin boş olduğu kareleri saydığı için bunu
+   yakalayamıyordu; bu boşluk **kayma metriğiyle** kapatıldı (Twinnings +
+   CLAHE: %44.8). Track-loss her zaman kayma yüzdesiyle birlikte
+   okunmalıdır. Aynı metrik, Kalman + yeniden tespitin de bazı videolarda
+   tracker'ı yanlış yere kilitlediğini gösterdi (A.10).
 6. **Maliyet:** gauss ihmal edilebilir (0.2 ms), medyan ve CLAHE ≈ 2 ms,
    keskinleştirme 7.5 ms (bizim uygulamamız), bilateral 17.9 ms (640×480).
    KCF gibi hızlı bir tracker'da filtre süresi toplam sürenin büyük kısmını
@@ -622,15 +680,101 @@ rapordaki KCF eşik deneyi).
    videolarda kullanıcının arayüzden deneyebileceği bir seçenek olarak
    bırakıldı.
 
-### B.8 Sınırlılıklar ve dikkat edilmesi gerekenler
+### B.8 Parametre taraması: daha hafif veya daha güçlü ayar sonucu değiştiriyor mu?
+
+Yukarıdaki sonuçların tek bir parametre değerine bağlı olmadığını görmek için
+iki filtrenin parametresi değiştirildi (`parametre_taramasi.py`):
+
+- Gauss σ ∈ {0.5, 1.0, 2.0}; çekirdek boyutu σ'dan türetildi (yarıçap = 2σ,
+  yuvarlanmış): 3×3, 5×5, 9×9 (`on_isleme.gauss_cekirdek_boyutu`).
+- CLAHE kırpma sınırı (clipLimit) ∈ {1.0, 2.0, 4.0}.
+
+Kurallar filtre deneyiyle aynı: 25 video × {CSRT, KCF}, Kalman kapalı;
+toplam 300 koşu, arka planda tek başına çalıştırıldı. σ = 1.0 ve
+clipLimit = 2.0, filtre deneyindeki `gauss` ve `clahe` ile aynı ayardır;
+bu koşular **50 koşunun hepsinde birebir aynı IoU'yu** verdi (tutarlılık
+denetimi).
+
+**Tüm videoların ortalaması** (fark = aynı tracker'ın filtresiz değerine göre;
+iyileşen / kötüleşen = IoU farkı > +0.02 / < −0.02 olan video sayısı):
+
+| Ayar | CSRT IoU | CSRT fark | CSRT iyileşen / kötüleşen | CSRT kayma (%) | KCF IoU | KCF fark | KCF iyileşen / kötüleşen |
+|---|---|---|---|---|---|---|---|
+| yok | 0.702 | — | — | 0.37 | 0.378 | — | — |
+| gauss σ = 0.5 (3×3) | 0.696 | −0.006 | 4 / 4 | 0.34 | 0.378 | −0.001 | 0 / 0 |
+| gauss σ = 1.0 (5×5) | 0.687 | −0.015 | 2 / 10 | 0.91 | 0.368 | −0.010 | 0 / 2 |
+| gauss σ = 2.0 (9×9) | 0.685 | −0.017 | 4 / 8 | 0.61 | 0.369 | −0.009 | 0 / 1 |
+| clahe clip = 1.0 | 0.702 | 0.000 | 2 / 7 | 0.46 | 0.390 | +0.011 | 1 / 1 |
+| clahe clip = 2.0 | **0.717** | **+0.015** | 3 / 5 | 2.11 | 0.390 | +0.012 | 1 / 1 |
+| clahe clip = 4.0 | 0.652 | **−0.050** | 4 / 8 | 3.27 | 0.390 | +0.012 | 1 / 1 |
+
+**Senaryolara göre CSRT ortalama IoU:**
+
+| Ayar | S1 | S2 | S3 | S4 | S5 |
+|---|---|---|---|---|---|
+| yok | 0.770 | 0.847 | 0.640 | 0.391 | 0.864 |
+| gauss σ = 0.5 | 0.766 | 0.831 | 0.652 | 0.403 | 0.830 |
+| gauss σ = 1.0 | 0.720 | 0.803 | 0.635 | 0.428 | 0.849 |
+| gauss σ = 2.0 | 0.724 | 0.833 | 0.641 | 0.387 | 0.840 |
+| clahe clip = 1.0 | 0.756 | 0.831 | 0.634 | 0.430 | 0.859 |
+| clahe clip = 2.0 | 0.767 | 0.827 | 0.618 | 0.504 | 0.868 |
+| clahe clip = 4.0 | 0.766 | 0.770 | 0.529 | 0.449 | 0.746 |
+
+Grafikler: `ciktilar/parametre_taramasi/grafikler/iou_parametre.png`
+(parametreye göre ortalama IoU, kesikli çizgiler filtresiz değer) ve
+`iou_parametre_senaryo.png` (senaryolara ayrılmış).
+
+**Yorum:**
+
+1. **Sonuç değişmiyor: hiçbir ayar tutarlı bir iyileşme sağlamıyor.**
+   Hafif ayarlar (σ = 0.5, clip = 1.0) yaklaşık nötr (CSRT −0.006 ve 0.000);
+   yani filtre "neredeyse hiçbir şey yapmadığında" zarar da vermiyor.
+   Güçlendikçe CSRT'deki zarar artıyor.
+2. **Gauss için zarar σ ile artıyor:** σ = 0.5'te CSRT −0.006, σ ≥ 1'de
+   −0.015 / −0.017. σ = 2.0 sentetik S1_normal_01'de bile −0.28 IoU
+   düşüşe yol açtı (kutu, bulanıklaşan dokuda isabetini kaybediyor). KCF'yi
+   BlurBody'de bozan etki σ = 0.5'te yok, σ ≥ 1.0'da var.
+3. **CSRT + CLAHE'nin +0.015'lik kazancı sağlam değil.** Yalnızca clip = 2.0'da
+   görülüyor; komşu değerlerde kayboluyor (1.0: 0.000) veya belirgin zarara
+   dönüşüyor (4.0: −0.050). Kazancın kaynağı olan Suv videosundaki artış da
+   ayara çok duyarlı: clip 1.0 → +0.17, 2.0 → +0.61, 4.0 → +0.26. Bu, B.7'de
+   "ikili olay" dediğimiz kırılganlığın doğrudan kanıtı.
+4. **Güçlü CLAHE (clip = 4.0) özellikle zararlı:** S3 0.640 → 0.529, S5 0.864
+   → 0.746. En büyük düşüşler S3_kapanma_03 (Jogging) −0.56 (kayma %14.0)
+   ve S5_kamera_03 (CarDark, karanlık) −0.33 (kayma %26.0). Yani karanlık
+   video için tasarlanan filtre, güçlendirilince tam da karanlık videoda
+   tracker'ı yanlış yere kaydırıyor: kontrastla birlikte gürültü ve parlak
+   ışık kaynakları da güçleniyor (`spektrum_orani.png`'deki ≈ 2.7 katlık
+   genel yükselişle tutarlı).
+5. **CSRT'de kayma clipLimit ile artıyor:** %0.46 → %2.11 → %3.27.
+6. **KCF'nin CLAHE kazancı (+0.011 / +0.012) üç ayarda da aynı** ve tamamen
+   tek bir videodan geliyor: S3_kapanma_05 (Coupon) +0.42 (üç ayarda da). Bu,
+   CSRT'deki Suv örneğinin aksine ayara duyarsız, ama yine de tek videoya
+   dayalı.
+7. **Maliyet:** Gauss'un süresi σ ile biraz artıyor (çekirdek büyüdüğü için;
+   25 videonun ortalamasında 0.16 → 0.19 → 0.33 ms/kare). CLAHE'nin süresi
+   clipLimit'ten bağımsız (≈ 1.5 ms/kare).
+8. **Karar değişmedi:** varsayılan `yok` kalmalı. CLAHE seçeneği arayüzde
+   varsayılan clip = 2.0 ile duruyor; güçlü ayarların zararlı olduğu
+   gösterildi.
+
+**Not (işlem hızı):** Bu taramada CSRT + filtre koşuları ≈ 64 kare/s ölçüldü;
+aynı ayarlar filtre deneyinde ≈ 60 kare/s idi. Ayrı zamanlarda yapılan
+çalıştırmalar arasında bilgisayarın durumuna bağlı ≈ %5-10 fark olabiliyor.
+Bu yüzden işlem hızı yalnızca **aynı çalıştırma içindeki** satırlar arasında
+karşılaştırılmalıdır.
+
+### B.9 Sınırlılıklar ve dikkat edilmesi gerekenler
 
 - Senaryo başına 5 video istatistiksel olarak az; anlamlılık testi yapılmadı.
-- Filtre parametreleri (çekirdek boyutu, σ, k, clipLimit) tek bir değerde
-  denendi; parametre taraması yapılmadı. Farklı değerler farklı sonuç
-  verebilir.
+- Parametre taraması yalnızca iki filtre (Gauss σ, CLAHE clipLimit) ve üçer
+  değerle yapıldı; medyan pencere boyutu, bilateral σ'ları ve keskinleştirme
+  katsayısı k taranmadı. CLAHE ızgara boyutu (8×8) sabit tutuldu.
 - İşlem hızı ölçümleri tek bir bilgisayarda ve tek seferde yapıldı; aynı
   koşulun tekrarında birkaç yüzde fark beklenir (örneğin CSRT + gauss'un
   CSRT + yok'tan biraz hızlı görünmesi bu ölçüm gürültüsünden kaynaklanır).
+- Kayma eşiği (IoU < 0.2) bir tasarım seçimidir; farklı bir eşik kayma
+  yüzdelerini değiştirir ama eski metrikleri etkilemez.
 - Veri setinde gerçek dürtü (tuz-biber) gürültüsü yok; medyan filtresinin
   asıl kullanım alanı test edilmedi.
 - Sonuçlar OpenCV 5.0'ın CSRT/KCF uygulamalarına özgüdür; HOG kullanan
