@@ -11,6 +11,7 @@ Amaç:
     2) Komut satırı modu (--video verilirse):
            python main.py --video videolar/S1_normal_01.mp4 --tracker CSRT
                           --roi 100,80,60,90 --cikti ciktilar [--kalman] [--gostermeden]
+                          [--on-isleme gauss]
 
        --roi verilmezse hedef, açılan OpenCV penceresinde fareyle seçilir.
        Takip sırasında pencerede:  boşluk = durdur/devam,  q = çık.
@@ -30,6 +31,7 @@ import sys
 import cv2
 
 import analiz
+import on_isleme
 import rapor
 import video_giris
 from takip_oturumu import videoyu_isle
@@ -47,6 +49,8 @@ def argumanlari_oku():
     ayristirici.add_argument("--cikti", default="ciktilar", help="Çıktı klasörü (varsayılan: ciktilar)")
     ayristirici.add_argument("--kalman", action="store_true",
                              help="Kalman tahmini ve yeniden tespiti aç")
+    ayristirici.add_argument("--on-isleme", default="yok", choices=list(on_isleme.FILTRELER),
+                             help="Karelere uygulanacak ön işleme filtresi (varsayılan: yok)")
     ayristirici.add_argument("--gostermeden", action="store_true",
                              help="Takip penceresini açmadan çalış")
     return ayristirici.parse_args()
@@ -97,11 +101,14 @@ def komut_satiri_modu(args):
     on_ek = os.path.join(args.cikti, f"{video_adi}_{args.tracker}")
     if args.kalman:
         on_ek += "_kalman"
+    if args.on_isleme != "yok":
+        on_ek += "_" + args.on_isleme
 
     # 4) TAKİP (her karede: tracker güncelle -> kayıt oluştur -> çiz -> videoya yaz)
     oturum, ilk_kare = videoyu_isle(
         args.video, bbox, tracker_adi=args.tracker, kalman_acik=args.kalman,
-        islenmis_video_yolu=on_ek + ".mp4", goster=not args.gostermeden)
+        islenmis_video_yolu=on_ek + ".mp4", goster=not args.gostermeden,
+        on_isleme_filtresi=args.on_isleme)
 
     # 5) ÇIKTILARI KAYDET
     tablo = oturum.tablo()
@@ -112,11 +119,13 @@ def komut_satiri_modu(args):
 
     # 6) ÖZET
     ozet = analiz.ozet_istatistik(tablo)
-    print(f"Takip tamamlandı ({args.tracker}{', Kalman açık' if args.kalman else ''}).")
+    print(f"Takip tamamlandı ({args.tracker}{', Kalman açık' if args.kalman else ''}, "
+          f"ön işleme: {args.on_isleme}).")
     print(f"  İşlenen kare: {ozet['toplam_kare']}  (OK: {ozet['ok_kare']}, LOST: {ozet['lost_kare']})")
     print(f"  Kayıp yüzdesi: %{ozet['lost_yuzdesi']}, kayıp olayı sayısı: {ozet['kayip_olay_sayisi']}")
     print(f"  Ortalama hız: {ozet['ortalama_hiz']} px/s, en yüksek hız: {ozet['maks_hiz']} px/s")
-    print(f"  Toplam yol: {ozet['toplam_yol_px']} px, işlem hızı: {oturum.islem_fps():.1f} kare/s")
+    print(f"  Toplam yol: {ozet['toplam_yol_px']} px, işlem hızı: {oturum.islem_fps():.1f} kare/s "
+          f"(filtre: {oturum.filtre_ms_kare():.2f} ms/kare)")
     print(f"  {rapor.KALIBRASYON_NOTU}")
     print(f"Çıktılar: {on_ek}.csv, _olaylar.csv, _rota.png, _hiz.png, .mp4")
 

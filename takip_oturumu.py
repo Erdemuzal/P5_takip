@@ -9,12 +9,19 @@ Amaç:
     mantığı tek bir yerde durur.
 
 Kullanım:
-    oturum = TakipOturumu(fps=30.0, tracker_adi="CSRT", kalman_acik=False)
+    oturum = TakipOturumu(fps=30.0, tracker_adi="CSRT", kalman_acik=False, on_isleme="yok")
     oturum.baslat(ilk_kare, bbox, frame_no=0)
     for her yeni kare:
         kayit = oturum.adim(kare, frame_no)
     oturum.kayitlar       -> CSV satırları
     oturum.tum_olaylar()  -> kayıp / yeniden görünme / yeniden tespit olayları
+
+Ön işleme filtresi:
+    Seçilen filtre (bkz. on_isleme.py) HER kareye aynı şekilde uygulanır:
+    tracker'ın başlatıldığı ilk kareye, takip edilen her kareye ve Kalman
+    yeniden tespitinde kullanılan şablona. Tracker yalnızca filtreli kareyi
+    görür; ekrana çizim ve işlenmiş video ise ÖZGÜN kare üzerine yapılır.
+    Filtreler geometriyi değiştirmediği için kutular iki karede de aynı yerdedir.
 """
 
 import math
@@ -26,6 +33,7 @@ import pandas as pd
 
 import analiz
 import kalman_tahmin
+import on_isleme
 import rapor
 import tracker
 import video_giris
@@ -39,21 +47,28 @@ SICRAMA_KATSAYISI = 2.0
 class TakipOturumu:
     """Tek bir hedefin bir video boyunca takibini yürütür."""
 
-    def __init__(self, fps, tracker_adi="CSRT", kalman_acik=False):
+    def __init__(self, fps, tracker_adi="CSRT", kalman_acik=False, on_isleme_filtresi="yok"):
         """
         Girdi:
             fps (float): Videonun fps değeri (zaman ve hız hesabı için).
             tracker_adi (str): "CSRT" veya "KCF".
             kalman_acik (bool): True ise Kalman tahmini ve yeniden tespit kullanılır.
+            on_isleme_filtresi (str): Karelere uygulanacak ön işleme filtresi
+                (on_isleme.FILTRELER'den biri; varsayılan "yok").
         """
+        if on_isleme_filtresi not in on_isleme.FILTRELER:
+            raise ValueError(f"Bilinmeyen filtre: {on_isleme_filtresi}")
+
         self.fps = fps
         self.tracker_adi = tracker_adi
         self.kalman_acik = kalman_acik
+        self.on_isleme_filtresi = on_isleme_filtresi
 
         self.tracker = None
         self.kayitlar = []         # her kare için bir kayıt (CSV satırı)
         self.ek_olaylar = []       # "yeniden tespit" olayları
-        self.islem_suresi = 0.0    # takip adımlarında geçen toplam süre (saniye)
+        self.islem_suresi = 0.0    # takip adımlarında geçen toplam süre, filtre dahil (saniye)
+        self.filtre_suresi = 0.0   # bunun yalnızca ön işleme filtresine harcanan kısmı (saniye)
         self.son_gecerli_bbox = None   # hedefin en son görüldüğü kutu
 
         # Kalman / yeniden tespit ile ilgili değişkenler
@@ -76,14 +91,18 @@ class TakipOturumu:
         """
         x, y, w, h = [int(deger) for deger in bbox]
 
+        # Tracker, takip sırasında gördüğü kareyle aynı biçimde (filtreli)
+        # başlatılmalıdır; yoksa öğrendiği görünüm ile aradığı görünüm farklı olur.
+        islenmis = on_isleme.on_isle(kare, self.on_isleme_filtresi)
+
         self.tracker = tracker.tracker_olustur(self.tracker_adi)
-        tracker.tracker_baslat(self.tracker, kare, (x, y, w, h))
+        tracker.tracker_baslat(self.tracker, islenmis, (x, y, w, h))
 
         if self.kalman_acik:
             self.kalman = kalman_tahmin.kalman_olustur(x + w / 2, y + h / 2)
             # Şablon yalnızca ilk başlatmada alınır (ilk karedeki hedef)
             if self.sablon is None:
-                self.sablon = kare[y:y + h, x:x + w].copy()
+                self.sablon = islenmis[y:y + h, x:x + w].copy()   # şablon da filtreli
 
         self.tahmin_merkezi = None
         self.kayip_kare_sayaci = 0
@@ -95,7 +114,7 @@ class TakipOturumu:
         """Yeni bir kareyi işler ve o kareye ait kaydı döndürür.
 
         Girdi:
-            kare (numpy.ndarray): BGR kare.
+            kare (numpy.ndarray): Özgün BGR kare (bu fonksiyon onu değiştirmez).
             frame_no (int): Karenin videodaki numarası.
 
         Çıktı:
@@ -103,7 +122,12 @@ class TakipOturumu:
         """
         baslangic = time.perf_counter()
 
-        basarili, bbox = tracker.tracker_guncelle(self.tracker, kare)
+        # 1) Ön işleme filtresi (süresi ayrıca ölçülür)
+        islenmis = on_isleme.on_isle(kare, self.on_isleme_filtresi)
+        self.filtre_suresi += time.perf_counter() - baslangic
+
+        # 2) Takip filtreli kare üzerinde yapılır
+        basarili, bbox = tracker.tracker_guncelle(self.tracker, islenmis)
 
         # Kayıptan sonra gelen kutu tutarsızsa (uzağa sıçramışsa) kabul etme
         if basarili and self._sicrama_var_mi(bbox):
@@ -112,7 +136,7 @@ class TakipOturumu:
             self.son_gecerli_bbox = bbox
 
         if self.kalman_acik:
-            self._kalman_adimi(kare, frame_no, basarili, bbox)
+            self._kalman_adimi(islenmis, frame_no, basarili, bbox)
 
         self.islem_suresi += time.perf_counter() - baslangic
 
@@ -204,8 +228,15 @@ class TakipOturumu:
         olaylar = analiz.kayip_olaylari(self.tablo()) + self.ek_olaylar
         return sorted(olaylar, key=lambda olay: olay["frame"])
 
+    def filtre_ms_kare(self):
+        """Ön işleme filtresinin kare başına ortalama süresini (milisaniye) döndürür."""
+        islenen = len(self.kayitlar) - 1
+        if islenen <= 0:
+            return 0.0
+        return 1000 * self.filtre_suresi / islenen
+
     def islem_fps(self):
-        """Saniyede işlenen kare sayısını döndürür (takip hızı)."""
+        """Saniyede işlenen kare sayısını döndürür (filtre + takip hızı)."""
         islenen = len(self.kayitlar) - 1   # ilk kare başlatma karesidir
         if self.islem_suresi <= 0 or islenen <= 0:
             return 0.0
@@ -213,7 +244,8 @@ class TakipOturumu:
 
 
 def videoyu_isle(video_yolu, bbox, tracker_adi="CSRT", kalman_acik=False,
-                 baslangic_karesi=0, islenmis_video_yolu=None, goster=False):
+                 baslangic_karesi=0, islenmis_video_yolu=None, goster=False,
+                 on_isleme_filtresi="yok"):
     """Bir videoyu baştan sona takip eder (arayüz olmadan).
 
     Komut satırı modu ve deney betiği bu fonksiyonu kullanır.
@@ -228,6 +260,9 @@ def videoyu_isle(video_yolu, bbox, tracker_adi="CSRT", kalman_acik=False,
             video bu dosyaya kaydedilir.
         goster (bool): True ise takip bir OpenCV penceresinde canlı gösterilir
             (boşluk = durdur/devam, q = çık).
+        on_isleme_filtresi (str): Ön işleme filtresi (varsayılan "yok").
+            İşlenmiş video özgün kare üzerine çizilir; etkin filtrenin adı
+            karenin üzerine yazılır.
 
     Çıktı:
         tuple: (oturum, ilk_kare)
@@ -252,7 +287,7 @@ def videoyu_isle(video_yolu, bbox, tracker_adi="CSRT", kalman_acik=False,
         raise IOError(f"Videodan kare okunamadı: {video_yolu}")
     ilk_kare = kare.copy()
 
-    oturum = TakipOturumu(bilgi["fps"], tracker_adi, kalman_acik)
+    oturum = TakipOturumu(bilgi["fps"], tracker_adi, kalman_acik, on_isleme_filtresi)
     kayit = oturum.baslat(kare, bbox, baslangic_karesi)
 
     yazici = None
@@ -268,7 +303,8 @@ def videoyu_isle(video_yolu, bbox, tracker_adi="CSRT", kalman_acik=False,
         # Bu karenin çıktısını üret (çizim, video, ekran)
         if cizim_gerekli:
             rota.append((kayit["cx"], kayit["cy"]) if kayit["status"] == "OK" else None)
-            rapor.kareye_ciz(kare, kayit, rota, bilgi["kare_sayisi"], oturum.tahmin_merkezi)
+            rapor.kareye_ciz(kare, kayit, rota, bilgi["kare_sayisi"], oturum.tahmin_merkezi,
+                             on_isleme_filtresi)
             if yazici is not None:
                 yazici.write(kare)
             if goster and not _pencerede_goster(kare):

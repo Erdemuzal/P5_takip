@@ -75,3 +75,30 @@ def test_kalman_ile_yeniden_tespit(sentetik_videolar):
     assert kayit["status"] == "LOST"
     # Son karede takip yeniden başarılı olmalı
     assert oturum.kayitlar[-1]["status"] == "OK"
+
+
+@pytest.mark.parametrize("filtre", ["gauss", "keskinlestirme"])
+def test_on_isleme_filtresiyle_takip(sentetik_videolar, filtre):
+    """Varsayılan olmayan bir ön işleme filtresiyle de takip uçtan uca çalışmalı."""
+    video_yolu = os.path.join(str(sentetik_videolar), "videolar", "S1_test.mp4")
+    gt_yolu = os.path.join(str(sentetik_videolar), "ground_truth", "S1_test_gt.csv")
+    baslangic, bbox = deney_calistir.ilk_gt_kutusu(gt_yolu)
+
+    islenmis_video = os.path.join(str(sentetik_videolar), f"S1_test_{filtre}.mp4")
+    oturum, _ = videoyu_isle(video_yolu, bbox, tracker_adi="CSRT", baslangic_karesi=baslangic,
+                             islenmis_video_yolu=islenmis_video, on_isleme_filtresi=filtre)
+    takip_yolu = os.path.join(str(sentetik_videolar), f"S1_test_{filtre}.csv")
+    rapor.csv_kaydet(oturum.kayitlar, takip_yolu)
+    metrikler = dogrulama.degerlendir(takip_yolu, gt_yolu)
+
+    assert oturum.on_isleme_filtresi == filtre
+    assert len(oturum.kayitlar) == sentetik_video.KARE_SAYISI
+    assert metrikler["ortalama_iou"] > 0.6
+    assert oturum.filtre_ms_kare() > 0          # filtre süresi ayrıca ölçülmüş olmalı
+    assert os.path.exists(islenmis_video)
+
+
+def test_bilinmeyen_filtreyle_oturum_hata_verir():
+    from takip_oturumu import TakipOturumu
+    with pytest.raises(ValueError):
+        TakipOturumu(30.0, "CSRT", on_isleme_filtresi="laplace")

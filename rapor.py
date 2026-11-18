@@ -284,7 +284,7 @@ def yazilari_ciz(kare, satirlar, konum=(10, 8), boyut=18):
     kare[:] = cv2.cvtColor(np.array(resim), cv2.COLOR_RGB2BGR)
 
 
-def kareye_ciz(kare, kayit, rota, toplam_kare, tahmin_merkezi=None):
+def kareye_ciz(kare, kayit, rota, toplam_kare, tahmin_merkezi=None, on_isleme_filtresi=None):
     """Kare üzerine takip bilgilerini çizer (kutu, rota, kare/zaman, hız, durum).
 
     Girdi:
@@ -295,6 +295,9 @@ def kareye_ciz(kare, kayit, rota, toplam_kare, tahmin_merkezi=None):
         toplam_kare (int): Videodaki toplam kare sayısı.
         tahmin_merkezi (tuple | None): Kalman tahmini (cx, cy); verilirse
             sarı bir daire olarak çizilir.
+        on_isleme_filtresi (str | None): Etkin ön işleme filtresinin adı;
+            verilirse küçük bir satır olarak yazılır. Çizim her zaman özgün
+            (filtresiz) kare üzerine yapılır.
 
     Çıktı:
         numpy.ndarray: Aynı kare (kolay kullanım için geri döndürülür).
@@ -339,6 +342,8 @@ def kareye_ciz(kare, kayit, rota, toplam_kare, tahmin_merkezi=None):
         satirlar.append(("Durum: TAKİP KAYBEDİLDİ", KIRMIZI))
     if tahmin_merkezi is not None:
         satirlar.append(("Kalman tahmini gösteriliyor", SARI))
+    if on_isleme_filtresi is not None:
+        satirlar.append((f"Ön işleme: {on_isleme_filtresi}", (200, 200, 200)))
 
     # Yazı boyutu kare genişliğiyle orantılı: 640 px genişlikte yaklaşık 18 px
     boyut = max(10, round(kare.shape[1] / 36))

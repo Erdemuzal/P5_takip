@@ -28,6 +28,7 @@ from tkinter import filedialog, messagebox, ttk
 import cv2
 from PIL import Image, ImageTk
 
+import on_isleme
 import rapor
 import video_giris
 from takip_oturumu import TakipOturumu
@@ -141,13 +142,21 @@ class TakipArayuzu:
                                            values=["CSRT", "KCF"], state="readonly", width=10)
         self.tracker_kutusu.grid(row=0, column=1, sticky="w", pady=3)
 
+        # Ön işleme filtresi seçimi (bkz. on_isleme.py); varsayılan "yok"
+        ttk.Label(panel, text="Ön işleme filtresi:").grid(row=1, column=0, sticky="w", pady=3)
+        self.filtre_secimi = tk.StringVar(value="yok")
+        self.filtre_kutusu = ttk.Combobox(panel, textvariable=self.filtre_secimi,
+                                          values=list(on_isleme.FILTRELER), state="readonly",
+                                          width=14)
+        self.filtre_kutusu.grid(row=1, column=1, sticky="w", pady=3)
+
         # Kalman seçeneği
         self.kalman_secimi = tk.BooleanVar(value=False)
         self.kalman_kutusu = ttk.Checkbutton(
             panel, text="Kalman tahmini ve yeniden tespit", variable=self.kalman_secimi)
-        self.kalman_kutusu.grid(row=1, column=0, columnspan=2, sticky="w", pady=3)
+        self.kalman_kutusu.grid(row=2, column=0, columnspan=2, sticky="w", pady=3)
 
-        ttk.Separator(panel).grid(row=2, column=0, columnspan=2, sticky="ew", pady=6)
+        ttk.Separator(panel).grid(row=3, column=0, columnspan=2, sticky="ew", pady=6)
 
         # Anlık bilgiler: (başlık, değişken) çiftleri
         self.kare_metni = tk.StringVar(value="- / -")
@@ -157,25 +166,25 @@ class TakipArayuzu:
         bilgiler = [("Kare:", self.kare_metni), ("Zaman:", self.zaman_metni),
                     ("Merkez:", self.merkez_metni), ("Hız (px/s):", self.hiz_metni)]
         for sira, (baslik, degisken) in enumerate(bilgiler):
-            ttk.Label(panel, text=baslik).grid(row=3 + sira, column=0, sticky="w", pady=2)
-            ttk.Label(panel, textvariable=degisken, width=18).grid(row=3 + sira, column=1, sticky="w")
+            ttk.Label(panel, text=baslik).grid(row=4 + sira, column=0, sticky="w", pady=2)
+            ttk.Label(panel, textvariable=degisken, width=18).grid(row=4 + sira, column=1, sticky="w")
 
         # Durum etiketi (yeşil / kırmızı)
-        ttk.Label(panel, text="Durum:").grid(row=7, column=0, sticky="w", pady=2)
+        ttk.Label(panel, text="Durum:").grid(row=8, column=0, sticky="w", pady=2)
         self.durum_etiketi = tk.Label(panel, text="-", font=("Segoe UI", 10, "bold"), anchor="w")
-        self.durum_etiketi.grid(row=7, column=1, sticky="w")
+        self.durum_etiketi.grid(row=8, column=1, sticky="w")
 
         # Kalibrasyon notu
         ttk.Label(panel, text=rapor.KALIBRASYON_NOTU, wraplength=250, foreground="gray25",
-                  font=("Segoe UI", 8, "italic")).grid(row=8, column=0, columnspan=2,
+                  font=("Segoe UI", 8, "italic")).grid(row=9, column=0, columnspan=2,
                                                        sticky="w", pady=(8, 8))
 
         # Kaydetme butonları
         self.btn_csv = ttk.Button(panel, text="CSV Kaydet", command=self.csv_kaydet)
-        self.btn_csv.grid(row=9, column=0, columnspan=2, sticky="ew", pady=2, ipady=3)
+        self.btn_csv.grid(row=10, column=0, columnspan=2, sticky="ew", pady=2, ipady=3)
         self.btn_video_kaydet = ttk.Button(panel, text="İşlenmiş Videoyu Kaydet",
                                            command=self.islenmis_videoyu_kaydet)
-        self.btn_video_kaydet.grid(row=10, column=0, columnspan=2, sticky="ew", pady=2, ipady=3)
+        self.btn_video_kaydet.grid(row=11, column=0, columnspan=2, sticky="ew", pady=2, ipady=3)
 
         # Video bilgileri
         video_paneli = ttk.LabelFrame(cerceve, text="Video Bilgileri", padding=10)
@@ -200,6 +209,7 @@ class TakipArayuzu:
         self.btn_video_kaydet.config(state=durum(self.islenmis_video_hazir and not self.calisiyor))
         self.tracker_kutusu.config(state="readonly" if not self.calisiyor else "disabled")
         self.kalman_kutusu.config(state=durum(not self.calisiyor))
+        self.filtre_kutusu.config(state="readonly" if not self.calisiyor else "disabled")
 
     # ------------------------------------------------------------------
     # Video açma
@@ -328,7 +338,7 @@ class TakipArayuzu:
         self._ilk_kareye_don()
 
         self.oturum = TakipOturumu(self.bilgi["fps"], self.tracker_secimi.get(),
-                                   self.kalman_secimi.get())
+                                   self.kalman_secimi.get(), self.filtre_secimi.get())
         kayit = self.oturum.baslat(self.ilk_kare, self.bbox, 0)
         self.rota = []
 
@@ -339,7 +349,8 @@ class TakipArayuzu:
 
         self._kareyi_isle_ve_goster(self.ilk_kare.copy(), kayit)
         self.calisiyor = True
-        self.durum_metni.set(f"Takip sürüyor ({self.oturum.tracker_adi})...")
+        self.durum_metni.set(f"Takip sürüyor ({self.oturum.tracker_adi}, ön işleme: "
+                             f"{on_isleme.FILTRE_ACIKLAMALARI[self.oturum.on_isleme_filtresi]})...")
         self._butonlari_guncelle()
         self.kok.after(1, self._dongu)
 
@@ -371,8 +382,9 @@ class TakipArayuzu:
     def _kareyi_isle_ve_goster(self, kare, kayit):
         """Kareye takip bilgilerini çizer, videoya yazar, ekranda ve panelde gösterir."""
         self.rota.append((kayit["cx"], kayit["cy"]) if kayit["status"] == "OK" else None)
+        # Çizim özgün kare üzerine yapılır; tracker filtreli kareyi kullanmıştır
         rapor.kareye_ciz(kare, kayit, self.rota, self.bilgi["kare_sayisi"],
-                         self.oturum.tahmin_merkezi)
+                         self.oturum.tahmin_merkezi, self.oturum.on_isleme_filtresi)
         if self.yazici is not None:
             self.yazici.write(kare)
         self._kareyi_goster(kare)
@@ -407,6 +419,8 @@ class TakipArayuzu:
         ad = f"{video_adi}_{self.oturum.tracker_adi}"
         if self.oturum.kalman_acik:
             ad += "_kalman"
+        if self.oturum.on_isleme_filtresi != "yok":
+            ad += "_" + self.oturum.on_isleme_filtresi
         return ad
 
     # ------------------------------------------------------------------
