@@ -65,7 +65,8 @@ Senaryolar: S1 normal, S2 hızlı, S3 kapanma, S4 kadrajdan çıkma, S5 kamera/�
 | `sentetik_video.py`, `veri_seti_indir.py`, `veri_seti_listesi.py`, `gt_etiketle.py` | Veri seti |
 | `gt_etiketle.py --kare 210 550` | Etiketli videoda yalnızca verilen kareleri yeniden etiketler (ENTER yeni kutu, b boş, s koru); yedek `ground_truth/yedekler/` (git'e girmez), yalnızca değişen satırlar metin düzeyinde yeniden yazılır |
 | `kendi_video_hazirla.py` | Ham telefon videosu → `videolar/`: kırpma, zaman damgasına göre sabit 30 fps, mp4v, sessiz, üzerine yazmaz; `veri_seti/kendi_cekimler.csv`'ye kaydeder |
-| `rapor_olustur.py`, `sunum_olustur.py` | docx rapor ve pptx sunum taslakları (eski; asıl rapor LaTeX) |
+| `rapor_olustur.py` | docx rapor taslağı (eski; asıl rapor LaTeX) |
+| `sunum_olustur.py` | `rapor/sunum.pptx`: raporla aynı görünüm ve içerik, 26 slayt, konuşmacı notları; sayılar `degerler.tex`'ten, şekil no'ları `ana.aux`'tan (önce rapor derlenmeli) |
 | `latex_tablolari.py` | `ciktilar/`'dan LaTeX raporun tüm sayılarını (`rapor/latex/uretilen/degerler.tex`), tablolarını, şekil parçalarını üretir; PNG'leri `rapor/latex/sekiller/`'e kopyalar |
 | `tests/` | pytest |
 
@@ -190,11 +191,29 @@ Senaryolar: S1 normal, S2 hızlı, S3 kapanma, S4 kadrajdan çıkma, S5 kamera/�
   Deney bilgisayarı: i7-1165G7, 16 GB DDR4-3200, Windows 11 Home.
 - Ana deneyde ön işleme olmadığı raporda da açıkça belirtilir; değiştirme.
 
+## Sunum (rapor/sunum.pptx)
+
+- `sunum_olustur.py` (python-pptx): 16:9, beyaz zemin, lacivert #1F3B63
+  başlıklar (30 pt), tüm metin Times New Roman (gövde ≥ 18 pt), kapak
+  dışında gri üst bilgi (rapordakiyle aynı) ve "N / toplam". Kapak raporun
+  kapağıyla aynı (lacivert çerçeveli üye tablosu). Tablolar ince lacivert
+  çizgili, kalın başlıklı, sayısal sütunlar sağa yaslı; şekiller
+  `rapor/latex/sekiller/`'den, yazılar "Şekil 8.2." biçiminde (`ana.aux`).
+- **Sayılar elle yazılmaz:** `degerleri_oku()` `degerler.tex`'i düz metne
+  çevirir (0{,}677 → 0,677); notlar ve slaytlar f-string ile bu değerleri
+  kullanır. Sabit kod parametreleri (KCF eşiği 0,5, CSRT 0,035) metinde.
+- 26 slayt; her slaytta "[Bölüm: ...]" etiketli Türkçe konuşmacı notu (isim
+  yok); betik sözcük sayısından süreyi tahmin eder (dakikada 115 sözcük →
+  ≈ 23 dk). Tarih yok; core.xml'den created/modified silinir, yazar =
+  "EEM474 P5 Proje Grubu".
+- Kontrol: PowerPoint COM ile `Slide.Export` (salt okunur aç, kaydetme —
+  kaydetmek tarih ekler).
+- Demo: `rapor/DEMO_PLANI.md`; yedek videolar `ciktilar/demo_yedek/`
+  (git'e girmez; komutlar planda).
+
 ## Yapılacaklar (kullanıcı)
 
-- docx/pptx taslaklarını 27 videoyla yeniden üretmek (kullanıcı isteyince).
-- docx/pptx taslaklarındaki `[BURAYI KENDİ CÜMLELERİNLE YAZ]` ve
-  `[DOĞRULA]` yerleri (LaTeX raporda hepsi dolduruldu).
+- docx taslağı güncel değil (istenirse yeniden üretilir).
 - Sunum provası (`rapor/DEMO_PLANI.md`).
 - LaTeX rapordaki grup ağzından yazılan paragrafların kullanıcı onayı.
 - `rapor_olustur.py` ile docx yeniden üretilecekse önce açık docx kapatılmalı

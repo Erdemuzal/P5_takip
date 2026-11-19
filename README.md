@@ -273,18 +273,27 @@ Tarama çıktıları: `ciktilar/parametre_taramasi/` (`tarama_sonuclari.csv`,
 Filtrelerin nasıl çalıştığı, neden denendiği ve ölçülen etkileri:
 [rapor/FILTRELER.md](rapor/FILTRELER.md)
 
-## Rapor ve sunum taslağı
+## Rapor ve sunum
 
-Deneyler çalıştırıldıktan sonra:
+Asıl rapor LaTeX'tir (aşağıdaki bölüm). Sunum, raporla aynı içerik ve
+görünümdedir (16:9, beyaz zemin, lacivert başlıklar, Times New Roman, gri üst
+bilgi ve "N / toplam" numarası, 26 slayt, Türkçe konuşmacı notları ≈ 23 dk).
+Sunumdaki tüm sayılar raporun `rapor/latex/uretilen/degerler.tex` dosyasından,
+şekil/tablo numaraları `rapor/latex/ana.aux`'tan okunur; bu yüzden önce rapor
+derlenmelidir:
 
 ```powershell
-python kcf_esik_deneyi.py   # (rapordaki ek deney bölümü için)
-python rapor_olustur.py     # rapor/teknik_rapor.docx
+powershell -ExecutionPolicy Bypass -File rapor\latex\derle.ps1
 python sunum_olustur.py     # rapor/sunum.pptx
 ```
 
-Taslaklarda `[BURAYI KENDİ CÜMLELERİNLE YAZ]` ve `[DOĞRULA]` işaretli yerler
-elle tamamlanmalıdır. Canlı gösterim adımları: [rapor/DEMO_PLANI.md](rapor/DEMO_PLANI.md)
+Sunumda ve dosya özelliklerinde tarih yoktur; yazar alanı grup adıdır.
+Konuşmacı notları "[Bölüm: ...]" etiketleriyle konu bloklarına ayrılmıştır.
+Canlı gösterim adımları ve yedek videolar (`ciktilar/demo_yedek/`):
+[rapor/DEMO_PLANI.md](rapor/DEMO_PLANI.md)
+
+Eski docx taslağı (`python rapor_olustur.py` → `rapor/teknik_rapor.docx`) hâlâ
+üretilebilir, ancak güncel değildir.
 
 ### LaTeX teknik rapor (ders notları biçimi)
 
