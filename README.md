@@ -286,10 +286,12 @@ python sunum_olustur.py     # rapor/sunum.pptx
 Taslaklarda `[BURAYI KENDİ CÜMLELERİNLE YAZ]` ve `[DOĞRULA]` işaretli yerler
 elle tamamlanmalıdır. Canlı gösterim adımları: [rapor/DEMO_PLANI.md](rapor/DEMO_PLANI.md)
 
-### LaTeX teknik rapor (IEEE biçimi)
+### LaTeX teknik rapor (ders notları biçimi)
 
-Asıl teknik rapor `rapor/latex/` klasöründedir (IEEEtran, iki sütun, Türkçe).
-Derlenmiş hali: `rapor/teknik_rapor.pdf`.
+Asıl teknik rapor `rapor/latex/` klasöründedir: A4, tek sütun, Times benzeri
+yazı tipi, lacivert başlıklar, kapak sayfası, üst/alt bilgi, bölüme göre
+numaralanan denklem/şekil/tablo, yazar-yıl atıf (Türkçe). Derlenmiş hali:
+`rapor/teknik_rapor.pdf`. (Eski IEEE iki sütunlu sürüm git geçmişindedir.)
 
 | Yol | İçerik |
 |---|---|
@@ -297,7 +299,8 @@ Derlenmiş hali: `rapor/teknik_rapor.pdf`.
 | `rapor/latex/bolumler/*.tex` | Elle yazılan bölümler (buradan düzenleyin) |
 | `rapor/latex/uretilen/*.tex` | `latex_tablolari.py` tarafından üretilir: tüm sayılar (`degerler.tex`), tablolar, şekil parçaları. **Elle düzenlemeyin**, her derlemede yeniden yazılır |
 | `rapor/latex/sekiller/` | Grafikler (`ciktilar/`'dan kopyalanır) |
-| `rapor/latex/kaynaklar.bib` | Kaynakça (BibTeX, IEEEtran.bst) |
+| `rapor/latex/kaynaklar.bib` | Kaynakça (BibTeX) |
+| `rapor/latex/plainnat-tr.bst` | Türkçe yazar-yıl kaynakça stili (natbib plainnat uyarlaması: "vd.", "ve", cilt, ss.) |
 | `rapor/latex/derle.ps1` | Derleme betiği |
 
 **Yerelde derleme** (MiKTeX gerekli: `pdflatex` ve `bibtex` PATH'te olmalı):
@@ -316,8 +319,10 @@ Bölümlerde deney sayıları elle yazılmaz; `\deger{ana/CSRT/iou}` gibi
 anahtarlar kullanılır (anahtarlar `uretilen/degerler.tex`'te). Tanımsız
 anahtar PDF'te kırmızı `??anahtar??` olarak görünür. Kırmızı
 `\kendin{...}` ("BURAYI KENDİ CÜMLELERİNLE YAZ") ve `\dogrula{...}` işaretleri
-elle tamamlanıp silinmelidir. Bölüm başlıkları için `\section` yerine `\bolum`
-kullanın (Türkçe büyük İ harfi için).
+elle tamamlanıp silinmelidir. Atıf: metin içinde yazarla `\citet{anahtar}`
+("Henriques vd. [2015]"), parantez içinde `\citep{anahtar}`
+("[Henriques vd., 2015]"). Kenar notları `\kenarnotu`, çözümlü örnekler
+`\begin{ornek}{başlık} ... \end{ornek}` ile yazılır.
 
 **Overleaf'te düzenleme:**
 
@@ -325,6 +330,7 @@ kullanın (Türkçe büyük İ harfi için).
 2. Overleaf → *New Project* → *Upload Project* ile zip'i yükleyin.
 3. *Menu* → *Main document* olarak `ana.tex`'i seçin; derleyici pdfLaTeX.
 
+Zip'te `plainnat-tr.bst` de bulunmalıdır (kaynakça stili).
 Overleaf'te yalnızca `bolumler/`, `ana.tex` ve `kaynaklar.bib` düzenlenmelidir;
 deneyler yeniden çalıştırılırsa `uretilen/` klasörü yerelde yeniden üretilip
 Overleaf'e tekrar yüklenmelidir.

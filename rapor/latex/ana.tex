@@ -1,51 +1,107 @@
 % ana.tex - EEM474 Görüntü İşleme, P5: Video Tabanlı Kişi/Nesne Takip Modülü
-% Teknik rapor (IEEE dergi biçimi, iki sütun, Türkçe)
+% Teknik rapor (ders notları biçimi: A4, tek sütun, lacivert başlıklar, yazar-yıl atıf)
 %
 % Derleme: derle.ps1 (latex_tablolari.py -> pdflatex -> bibtex -> pdflatex x2)
 % Bölümler: bolumler/*.tex (elle düzenlenir)
 % Sayılar, tablolar, şekiller: uretilen/*.tex (latex_tablolari.py üretir; elle değiştirmeyin)
 
-\documentclass[journal,a4paper]{IEEEtran}
+\documentclass[a4paper,11pt]{article}
+
+% --- Sayfa düzeni ---
+\usepackage[a4paper,left=2cm,right=2cm,top=2.6cm,bottom=2.4cm,
+            headheight=14pt,headsep=0.8cm,footskip=1.1cm]{geometry}
 
 % --- Dil ve yazı tipleri ---
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage[turkish,shorthands=:!]{babel}  % Türkçe babel'in etkin "=" kısayolu kapalı
 \usepackage{amsmath,amssymb}
-\usepackage{newtxtext,newtxmath}           % Times benzeri, T1 ile Türkçe karakter desteği
+\usepackage{newtxtext,newtxmath}           % Times benzeri metin ve matematik
 
 % --- Tablo, şekil, renk ---
 \usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{colortbl}
 \usepackage{booktabs}
 \usepackage{longtable}
 \usepackage{array}
 \usepackage{multirow}
-\usepackage{xcolor}
+\usepackage{adjustbox}                     % geniş tabloları yalnızca gerekirse küçültür
 \usepackage{tikz}
 \usetikzlibrary{positioning,arrows.meta,fit,shapes.geometric}
 \usepackage{url}
-\usepackage{cite}
+\usepackage[square,authoryear]{natbib}    % Henriques vd. [2015]
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[labelfont=bf,labelsep=period,justification=justified,
+            singlelinecheck=false,font=small,skip=6pt]{caption}
+\usepackage{subcaption}
 \usepackage[unicode,hidelinks]{hyperref}
 
 \graphicspath{{./}}
 \hyphenation{OpenCV}
+\setlength{\emergencystretch}{2em}         % uzun \texttt adlarında satır taşmasını önler
 
-% --- IEEEtran sabit adlarının Türkçeleştirilmesi ---
+% --- Renkler ---
+\definecolor{lacivert}{HTML}{1F3B63}
+\definecolor{bilgigri}{gray}{0.45}
+\arrayrulecolor{lacivert}                  % tablo çizgileri ince lacivert
+
+% --- Türkçe sabit adlar ---
 \addto\captionsturkish{%
-  \renewcommand{\abstractname}{Özet}%
-  \renewcommand{\IEEEkeywordsname}{Anahtar Kelimeler}%
   \renewcommand{\figurename}{Şekil}%
   \renewcommand{\tablename}{Tablo}%
-  \renewcommand{\refname}{Kaynakça}%
+  \renewcommand{\refname}{Kaynaklar}%
+  \renewcommand{\contentsname}{İçindekiler}%
   \renewcommand{\appendixname}{Ek}%
 }
 
-% --- Bölüm başlıkları ---
-% IEEEtran bölüm başlıklarını küçük büyük harfle (\scshape) yazar; küçük büyük
-% harfte Türkçe "i" noktasız "I" olarak görünür (GIRIŞ). Bu yüzden başlık metni
-% babel'in Türkçe kurallarıyla büyük harfe çevrilir (i -> İ). PDF yer imlerinde
-% özgün yazım kullanılır.
-\newcommand{\bolum}[1]{\section{\texorpdfstring{\MakeUppercase{#1}}{#1}}}
+% --- Başlıklar: lacivert, kalın; alt-alt başlıklar numarasız ---
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{2}
+\titleformat{\section}{\color{lacivert}\Large\bfseries}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\color{lacivert}\large\bfseries}{\thesubsection}{0.7em}{}
+\titleformat{\subsubsection}{\color{lacivert}\normalsize\bfseries}{}{0em}{}
+\titlespacing*{\section}{0pt}{4.2ex plus 1ex minus .2ex}{1.6ex plus .2ex}
+\titlespacing*{\subsection}{0pt}{3.2ex plus 1ex minus .2ex}{1.1ex plus .2ex}
+\titlespacing*{\subsubsection}{0pt}{2.6ex plus .8ex minus .2ex}{0.8ex plus .2ex}
+\newcommand{\bolum}[1]{\section{#1}}
+% İçindekiler tek sayfaya sığsın diye bölüm satırları arasındaki boşluk azaltılır
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd{\l@section}{\addvspace{1.0em \@plus\p@}}{\addvspace{0.55em \@plus\p@}}{}{}
+\makeatother
+
+% --- Numaralandırma: denklem (5-1), şekil 5.1, tablo 5.1 ---
+\numberwithin{equation}{section}
+\renewcommand{\theequation}{\thesection-\arabic{equation}}
+\numberwithin{figure}{section}
+\numberwithin{table}{section}
+\captionsetup[sub]{labelformat=parens,labelsep=space,justification=centering,
+                   singlelinecheck=true,font=small}
+
+% --- Üst ve alt bilgi ---
+\newcommand{\ustbilgi}{\footnotesize\color{bilgigri}Samsun Üniversitesi
+  Elektrik-Elektronik Mühendisliği Görüntü İşleme EEM474}
+\newcommand{\altbilgi}{\footnotesize\color{bilgigri}Sayfa \thepage}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[C]{\ustbilgi}
+\fancyfoot[C]{\altbilgi}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyhead[C]{\ustbilgi}\fancyfoot[C]{\altbilgi}%
+  \renewcommand{\headrulewidth}{0pt}}
+\fancypagestyle{kapak}{\fancyhf{}\fancyfoot[C]{\altbilgi}\renewcommand{\headrulewidth}{0pt}}
+
+% --- Kenar notu ve çözümlü örnek ---
+\newcommand{\kenarnotu}{\par\smallskip\noindent\textit{Kenar notu:}~}
+\newcounter{ornek}[section]
+\renewcommand{\theornek}{\thesection.\arabic{ornek}}
+\newenvironment{ornek}[1]
+  {\par\medskip\refstepcounter{ornek}\noindent
+   {\color{lacivert}\bfseries Örnek \theornek: #1}\par\nopagebreak\smallskip}
+  {\par\medskip}
 
 % --- Ekip işaretleri (kırmızı) ve sayaçları ---
 \newcounter{kendinsayisi}
@@ -71,7 +127,7 @@
 
 % --- PDF üst verisi (Türkçe karakterler unicode ile) ---
 \hypersetup{
-  pdftitle={Video Tabanlı Kişi/Nesne Takip Modülü: CSRT ve KCF ile Takip, Ön İşleme Filtreleri ve Doğrulama},
+  pdftitle={P5 — Video Tabanlı Kişi/Nesne Takip Modülü: Dönem Projesi Teknik Raporu},
   pdfauthor={Figen Yılmaz, İrem Çakır, Ceyda Nur Cıplak, Gamze Görmüşoğlu, Dilan Bayrak, Erdem Uzal},
   pdfsubject={EEM474 Görüntü İşleme Dönem Projesi (P5)},
   pdfkeywords={nesne takibi, korelasyon filtresi, CSRT, KCF, OpenCV, ön işleme, Kalman filtresi}
@@ -79,23 +135,45 @@
 
 \begin{document}
 
-\title{Video Tabanlı Kişi/Nesne Takip Modülü: CSRT ve KCF ile Takip, Ön İşleme Filtreleri ve Doğrulama}
+% ======================= KAPAK =======================
+\begin{titlepage}
+\thispagestyle{kapak}
+\centering
+\vspace*{2.2cm}
+{\color{lacivert}\fontsize{34}{40}\selectfont\bfseries GÖRÜNTÜ İŞLEME\par}
+\vspace{0.5cm}
+{\color{lacivert}\fontsize{26}{32}\selectfont\bfseries EEM474\par}
+\vspace{2.2cm}
+{\LARGE\bfseries P5 — Video Tabanlı Kişi/Nesne Takip Modülü\par}
+\vspace{0.6cm}
+{\Large Dönem Projesi Teknik Raporu\par}
+\vspace{2.0cm}
+{\color{lacivert}\large\bfseries Ders Sorumlusu: Dr. Yasin GENÇ\par}
+\vfill
+{\renewcommand{\arraystretch}{1.35}\setlength{\arrayrulewidth}{0.6pt}
+\begin{tabular}{|p{6.2cm}|p{3.6cm}|}
+\hline
+\textbf{Ad Soyad} & \textbf{Öğrenci No} \\ \hline
+Figen Yılmaz & 231146036 \\ \hline
+İrem Çakır & 221146004 \\ \hline
+Ceyda Nur Cıplak & 241475065 \\ \hline
+Gamze Görmüşoğlu & 221146054 \\ \hline
+Dilan Bayrak & 211188046 \\ \hline
+Erdem Uzal & 221146029 \\ \hline
+\end{tabular}\par}
+\vspace{0.9cm}
+{\large \today\par}
+\vspace{0.6cm}
+\end{titlepage}
 
-\author{Figen~Yılmaz~(231146036),
-        İrem~Çakır~(221146004),
-        Ceyda~Nur~Cıplak~(241475065),
-        Gamze~Görmüşoğlu~(221146054),
-        Dilan~Bayrak~(211188046),
-        Erdem~Uzal~(221146029)%
-\thanks{EEM474 Görüntü İşleme dersi dönem projesi (P5), \today. Kaynak kod:
-\url{https://github.com/Erdemuzal/P5_takip}.}}
-
-\markboth{EEM474 Görüntü İşleme Dönem Projesi (P5), \today}%
-{Video Tabanlı Kişi/Nesne Takip Modülü}
-
-\maketitle
-
+% ============ BAŞLIK, ÖZET, GENEL BAKIŞ, İÇİNDEKİLER ============
+\setcounter{page}{2}
 \input{bolumler/00_ozet}
+
+\clearpage
+{\small\tableofcontents}
+\clearpage
+
 \input{bolumler/01_giris}
 \input{bolumler/02_literatur}
 \input{bolumler/03_sistem}
@@ -108,7 +186,10 @@
 \input{bolumler/10_sinirliliklar}
 \input{bolumler/11_sonuc}
 
-\bibliographystyle{IEEEtran}
+\clearpage
+\phantomsection
+\addcontentsline{toc}{section}{Kaynaklar}
+\bibliographystyle{plainnat-tr}
 \bibliography{kaynaklar}
 
 \input{bolumler/ek}

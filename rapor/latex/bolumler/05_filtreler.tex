@@ -14,8 +14,8 @@ uygulanmamıştır}; kareler doğrudan izleyiciye verilmiştir. Ön işleme
 filtrelerinin etkisi yalnızca ayrı bir filtre deneyinde ve parametre
 taramasında ölçülmüştür.
 
-OpenCV'ye özgü ayrıntılar \texttt{opencv\_contrib} deposunun izleme
-modülü kaynak kodundan \cite{opencvcontrib} okunmuş; kurulu paketin
+\kenarnotu OpenCV'ye özgü ayrıntılar \texttt{opencv\_contrib} deposunun izleme
+modülü kaynak kodundan \citep{opencvcontrib} okunmuş; kurulu paketin
 (\texttt{opencv-contrib-python} 5.0) varsayılan parametrelerinin kaynak
 koddakilerle aynı olduğu Python'dan doğrulanmıştır.
 
@@ -85,7 +85,7 @@ CSRT'nin HOG özniteliği türevleri merkezi farkla alır:
 $d_x = I(x+1,y) - I(x-1,y)$, $d_y = I(x,y+1) - I(x,y-1)$; yani
 $[-1,\,0,\,1]$ çekirdeğiyle evrişim. Üç renk kanalında hesaplanır, gradyan
 büyüklüğü en yüksek kanal seçilir ve yön 18 yönden birine yuvarlanır
-\cite{dalal2005hog,felzenszwalb2010dpm}. Bu çekirdeğin frekans yanıtı
+\citep{dalal2005hog,felzenszwalb2010dpm}. Bu çekirdeğin frekans yanıtı
 $|H(f)| = 2|\sin 2\pi f|$'dir: $f=0$'da sıfırdır, yani sabit bölgeleri
 bastırır, kenar ve dokuyu vurgular (aslında Nyquist'te de sıfır olduğu için
 bant geçiren). Bu nedenle Kısım~B'deki alçak geçiren filtreler HOG
@@ -112,7 +112,7 @@ ayrıntı ya yok olur ya da örtüşme yapar.
 \subsubsection{Normalize çapraz korelasyon ile şablon eşleştirme}
 \label{sec:ncc}
 Yeniden tespitte şablon $T$, gri tonlamada \texttt{TM\_CCOEFF\_NORMED} ile
-aranır \cite{lewis1995ncc}:
+aranır \citep{lewis1995ncc}:
 \begin{equation}
 R(x,y) = \frac{\sum_{x',y'} T'(x',y')\, I'(x+x',y+y')}{\sqrt{\sum T'(x',y')^2 \sum I'(x+x',y+y')^2}},
 \end{equation}
@@ -193,10 +193,14 @@ I'(p)=\frac{1}{W_p}\sum_{q} G_s(\lVert p-q\rVert)\, G_r(\lVert I(p)-I(q)\rVert_1
 \end{equation}
 $G_s$, $G_r$ Gauss ağırlıklarıdır ($\sigma_s=\deger{param/bilateraluzay}$,
 $\sigma_r=\deger{param/bilateralrenk}$, $d=\deger{param/bilateralcap}$)
-\cite{tomasi1998bilateral}. OpenCV kaynak kodu incelendiğinde komşuluğun
+\citep{tomasi1998bilateral}.
+
+\kenarnotu OpenCV kaynak kodu incelendiğinde komşuluğun
 yarıçapı $d/2$ olan bir \emph{daire} olduğu ve renkli görüntüde renk
 uzaklığının üç kanaldaki mutlak farkların toplamı (L1) olarak alındığı
-görülmüştür. $\sigma_s$ komşuluk yarıçapına göre çok büyük olduğundan
+görülmüştür.
+
+$\sigma_s$ komşuluk yarıçapına göre çok büyük olduğundan
 uzamsal ağırlık neredeyse sabittir; filtreyi asıl belirleyen renk
 terimidir. Düz bölgelerde alçak geçiren gibi davranır, kenarlarda
 yumuşatma yapmaz (Şekil~\ref{fig:spektrum}: normal ve karanlık karelerde oran
@@ -231,12 +235,32 @@ kırıntılarını ve gürültüyü de yaklaşık iki kat güçlendirir
 Hareket bulanıklığı bir alçak geçiren bozulmadır; neredeyse sıfıra inmiş
 frekansları keskinleştirme geri getiremez.
 
+\begin{ornek}{Gauss ve unsharp mask filtrelerinin bir frekanstaki yanıtı}
+Ana deneylerdeki Gauss çekirdeği ($\deger{param/gausscekirdek}$,
+$\sigma=\deger{param/gausssigma}$) ayrılabilir olduğundan $f_y=0$ kesitindeki
+yanıt tek boyutlu çekirdeğin yanıtına eşittir. Normalize tek boyutlu çekirdeğin
+katsayıları $g[0]=\deger{hesap/g0}$, $g[\pm1]=\deger{hesap/g1}$,
+$g[\pm2]=\deger{hesap/g2}$'dir. Simetrik bir çekirdeğin frekans yanıtı
+gerçeldir:
+\[
+G(f) = g[0] + 2\,g[1]\cos(2\pi f) + 2\,g[2]\cos(4\pi f).
+\]
+$f=0{,}25$~devir/piksel için $\cos(\pi/2)=0$ ve $\cos(\pi)=-1$ olduğundan
+$G(0{,}25) = \deger{hesap/g0} - 2\times\deger{hesap/g2} = \deger{hesap/Hceyrek}$
+bulunur: bu frekanstaki bileşenin genliği yaklaşık üçte birine iner. Aynı
+frekansta unsharp mask ($k=\deger{hesap/k}$) yanıtı
+$H(0{,}25) = 1 + k\,(1-G(0{,}25)) = \deger{hesap/Uceyrek}$'tür, yani bileşen
+yaklaşık 1,7 kat güçlenir. Nyquist frekansında ($f=0{,}5$) $G=\deger{hesap/Hyarim}$
+ve $H=\deger{hesap/Uyarim}$ olur; bu değerler Şekil~\ref{fig:cekirdek}'teki
+eğrilerle uyumludur.
+\end{ornek}
+
 \input{uretilen/sekil_gauss_ornekler}
 \input{uretilen/sekil_keskin_ornekler}
 
 \subsubsection{CLAHE (yerel kontrast iyileştirme)}
 Kare LAB uzayına çevrilir ve yalnızca L kanalına CLAHE uygulanır
-\cite{zuiderveld1994clahe}: L kanalı $\deger{param/claheizgara}$ bölgeye
+\citep{zuiderveld1994clahe}: L kanalı $\deger{param/claheizgara}$ bölgeye
 ayrılır; her bölgenin histogramı kırpma sınırıyla (clip $=\deger{param/claheclip}$)
 kırpılır, taşan kısım bölmelere dağıtılır; kırpılmış histogramın birikimli
 dağılımı bölgenin dönüşüm eğrisi olur ve bölge sınırlarında çift doğrusal

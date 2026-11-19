@@ -1,13 +1,14 @@
 % Bu dosya latex_tablolari.py tarafından üretilir; elle değiştirmeyin.
-\begin{table}[!tp]
+\begin{table}[!htbp]
 \centering
-\footnotesize
-\caption{\MakeUppercase{Ön işleme filtreleri, parametreleri ve $640\times480$ karede tek başına ölçülen süre (ms/kare; AG: alçak geçiren)}}
+\small
+\caption{Ön işleme filtreleri, parametreleri ve $640\times480$ karede tek başına ölçülen süre (ms/kare; AG: alçak geçiren)}
 \label{tab:filtreparam}
-\setlength{\tabcolsep}{4pt}
+\setlength{\tabcolsep}{5pt}
+\begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{llll}
 \toprule
-Filtre & Tür & Parametre & ms \\
+\textbf{Filtre} & \textbf{Tür} & \textbf{Parametre} & \textbf{ms} \\
 \midrule
 Gauss & Alçak geçiren & $5\times5$, $\sigma=1{,}0$ & 0{,}13 \\
 Medyan & Doğrusal olmayan, AG & $5\times5$ & 1{,}91 \\
@@ -16,4 +17,5 @@ Keskinleştirme & Yüksek frekans vurgusu & $k=1{,}0$ & 5{,}30 \\
 CLAHE & Yerel kontrast & clip $=2{,}0$, $8\times8$ & 1{,}67 \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}

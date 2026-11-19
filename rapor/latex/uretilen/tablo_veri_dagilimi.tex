@@ -1,13 +1,14 @@
 % Bu dosya latex_tablolari.py tarafından üretilir; elle değiştirmeyin.
-\begin{table}[!tp]
+\begin{table}[!htbp]
 \centering
-\footnotesize
-\caption{\MakeUppercase{Senaryolara ve kaynak türüne göre video sayıları}}
+\small
+\caption{Senaryolara ve kaynak türüne göre video sayıları}
 \label{tab:veridagilimi}
-\setlength{\tabcolsep}{4pt}
+\setlength{\tabcolsep}{5pt}
+\begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{lrrrr}
 \toprule
-Senaryo & Sentetik & OTB & Kendi & Toplam \\
+\textbf{Senaryo} & \textbf{Sentetik} & \textbf{OTB} & \textbf{Kendi} & \textbf{Toplam} \\
 \midrule
 S1: Normal hareket & 2 & 3 & 0 & 5 \\
 S2: Hızlı hareket & 2 & 3 & 0 & 5 \\
@@ -18,4 +19,5 @@ S5: Kamera hareketi / düşük ışık & 2 & 3 & 0 & 5 \\
 Toplam & 10 & 15 & 2 & 27 \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}

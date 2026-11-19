@@ -1,14 +1,14 @@
 % Bu dosya latex_tablolari.py tarafından üretilir; elle değiştirmeyin.
-\begin{table}[!tp]
+\begin{table}[!htbp]
 \centering
-\footnotesize
-\caption{\MakeUppercase{Kendi çekimlerimizde (S4) ana deney sonuçları}}
+\small
+\caption{Kendi çekimlerimizde (S4) ana deney sonuçları}
 \label{tab:kendi}
-\setlength{\tabcolsep}{4pt}
-\resizebox{\linewidth}{!}{%
+\setlength{\tabcolsep}{5pt}
+\begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{llrrrrrr}
 \toprule
-Video & Yöntem & IoU & Başarı & Kayıp\% & Kayma\% & Yanlış & kare/s \\
+\textbf{Video} & \textbf{Yöntem} & \textbf{IoU} & \textbf{Başarı} & \textbf{Kayıp\%} & \textbf{Kayma\%} & \textbf{Yanlış} & \textbf{kare/s} \\
 \midrule
 S4\_cikis\_06 & CSRT & 0{,}417 & 0{,}433 & 32{,}3 & 6{,}7 & 0 & 25{,}1 \\
  & CSRT+Kalman & 0{,}417 & 0{,}433 & 32{,}3 & 6{,}7 & 0 & 25{,}1 \\
@@ -21,5 +21,5 @@ S4\_cikis\_07 & CSRT & 0{,}306 & 0{,}268 & 0{,}0 & 43{,}9 & 21 & 10{,}7 \\
  & KCF+Kalman & 0{,}328 & 0{,}439 & 66{,}8 & 2{,}4 & 0 & 12{,}7 \\
 \bottomrule
 \end{tabular}
-}
+\end{adjustbox}
 \end{table}

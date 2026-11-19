@@ -10,7 +10,7 @@ olarak öğrenir ve yeni karede bu filtreyle en yüksek yanıtı veren konumu
 hedefin yeni konumu kabul eder. Hesaplamanın Fourier uzayında eleman eleman
 çarpmayla yapılabilmesi bu yöntemleri çok hızlı kılar.
 
-\textbf{MOSSE.} Bolme ve arkadaşları \cite{bolme2010mosse}, en küçük kareler
+\textbf{MOSSE.} \citet{bolme2010mosse}, en küçük kareler
 anlamında çıktı toplamı hatasını en aza indiren bir uyarlamalı korelasyon
 filtresi (Minimum Output Sum of Squared Error) önermiştir. Gri tonlamalı
 tek kanallı öznitelikle çalışan bu filtre, yüzlerce kare/saniye hıza
@@ -18,47 +18,45 @@ ulaşmış ve korelasyon filtresi tabanlı takibin öncüsü olmuştur. Aynı
 çalışma, tepe ile çevresi arasındaki oranı ifade eden tepe--yan lob oranını
 (PSR) bir takip başarısızlığı göstergesi olarak kullanmıştır.
 
-\textbf{CSK ve KCF.} Henriques ve arkadaşları \cite{henriques2012csk},
+\textbf{CSK ve KCF.} \citet{henriques2012csk},
 hedef çevresinden alınan bir örneğin tüm döngüsel ötelemelerinin
 oluşturduğu veri matrisinin dolaşımlı (circulant) yapısından yararlanarak
 çekirdekli bir regresyon problemini Fourier uzayında kapalı biçimde
 çözmüştür (CSK). Aynı yazarların derginin genişletilmiş çalışması
-\cite{henriques2015kcf}, yöntemi çok kanallı özniteliklere (HOG) genişleterek
+\citep{henriques2015kcf}, yöntemi çok kanallı özniteliklere (HOG) genişleterek
 Kernelized Correlation Filter (KCF) adıyla tanıtmış; Gauss ve polinom
 çekirdekleri için çözümün doğrusal durumla aynı karmaşıklıkta kaldığını
 göstermiştir.
 
-\textbf{Renk öznitelikleri.} Van de Weijer ve arkadaşları \cite{weijer2009cn}
+\textbf{Renk öznitelikleri.} \Citet{weijer2009cn}
 her pikselin rengini on bir dilsel renk adına (siyah, mavi, kahverengi
 vb.) olasılık olarak eşleyen Color Names (CN) özniteliğini öğrenmiştir.
-Danelljan ve arkadaşları \cite{danelljan2014cn} bu özniteliği CSK
+\citet{danelljan2014cn} bu özniteliği CSK
 çerçevesine taşımış, renk boyutlarını uyarlamalı bir temel bileşen
 analiziyle düşük boyuta indirmiştir. OpenCV'deki KCF uygulamasının
 kullandığı CN + PCA sıkıştırması bu yaklaşıma dayanır
 (Bölüm~\ref{sec:filtrelerA}).
 
-\textbf{DSST.} Danelljan ve arkadaşları \cite{danelljan2014dsst}, konum ve
+\textbf{DSST.} \citet{danelljan2014dsst}, konum ve
 ölçek için ayrı korelasyon filtreleri öğrenerek ölçek kestirimini
 verimli hale getirmiştir. CSRT'nin ölçek kestirimi bu tür bir ayrı ölçek
 filtresine dayanır.
 
-\textbf{CSR-DCF (CSRT).} Lukežič ve arkadaşları
-\cite{lukezic2017csrdcf,lukezic2018csrdcf}, filtrenin yalnızca hedefe ait
+\textbf{CSR-DCF (CSRT).} \citet{lukezic2017csrdcf,lukezic2018csrdcf}, filtrenin yalnızca hedefe ait
 piksellerden öğrenmesini sağlayan bir uzamsal güvenilirlik haritası ve
 öznitelik kanallarını ağırlıklandıran kanal güvenilirliği önermiştir.
 Böylece dikdörtgen olmayan hedeflerde arka planın filtreye karışması
 azalır ve arama bölgesi büyütülebilir. OpenCV'deki CSRT bu yöntemin
 uygulamasıdır.
 
-\textbf{Öznitelikler.} Dalal ve Triggs \cite{dalal2005hog} yönlendirilmiş
-gradyan histogramlarını (HOG) insan tespiti için önermiştir. Felzenszwalb ve
-arkadaşları \cite{felzenszwalb2010dpm} bu özniteliğin 31--32 boyutlu,
+\textbf{Öznitelikler.} \citet{dalal2005hog} yönlendirilmiş
+gradyan histogramlarını (HOG) insan tespiti için önermiştir. \citet{felzenszwalb2010dpm} bu özniteliğin 31--32 boyutlu,
 karşıtlığa duyarlı ve duyarsız yönleri birlikte içeren bir türünü
 kullanmıştır; CSRT'deki HOG bu türdendir.
 
 \subsection{Değerlendirme kıyaslamaları}
 
-Wu, Lim ve Yang \cite{wu2013otb,wu2015otb}, izleyicilerin ortak bir veri
+\citet{wu2013otb,wu2015otb}, izleyicilerin ortak bir veri
 seti ve ortak metriklerle karşılaştırılması için Object Tracking Benchmark
 (OTB) veri setini önermiştir. Diziler aydınlatma değişimi, ölçek değişimi,
 kapanma, hızlı hareket, kadraj dışına çıkma gibi niteliklerle elle
@@ -69,14 +67,14 @@ projede hem OTB dizileri hem de bu değerlendirme yaklaşımı kullanılmıştı
 
 \subsection{Kalman filtresi ve şablon eşleştirme}
 
-Kalman \cite{kalman1960}, gürültülü ölçümlerden doğrusal bir dinamik
+\citet{kalman1960}, gürültülü ölçümlerden doğrusal bir dinamik
 sistemin durumunu özyinelemeli olarak kestiren bir yöntem önermiştir.
 Takip problemlerinde hedefin konum ve hızını kestirmek, ölçüm alınamayan
 karelerde konumu tahmin etmek için yaygın olarak kullanılır.
 
 Şablon eşleştirmede normalize çapraz korelasyon (NCC), şablon ile görüntü
 penceresi arasındaki benzerliği parlaklık ve kontrast değişimlerinden
-bağımsız biçimde ölçer. Lewis \cite{lewis1995ncc}, NCC'nin paydasının
+bağımsız biçimde ölçer. \citet{lewis1995ncc}, NCC'nin paydasının
 önceden hesaplanan toplam tablolarıyla verimli biçimde hesaplanabileceğini
 göstermiştir.
 
@@ -84,22 +82,22 @@ göstermiştir.
 
 Gauss, medyan ve keskinleştirme (unsharp mask) filtreleri ile frekans uzayı
 yorumları standart görüntü işleme kaynaklarında ayrıntılı olarak ele alınır
-\cite{gonzalez2018dip}. Tomasi ve Manduchi \cite{tomasi1998bilateral},
+\citep{gonzalez2018dip}. \citet{tomasi1998bilateral},
 uzaklık ve yoğunluk benzerliğini birlikte ağırlıklandırarak kenarları
-koruyan bilateral filtreyi önermiştir. Zuiderveld \cite{zuiderveld1994clahe},
+koruyan bilateral filtreyi önermiştir. \citet{zuiderveld1994clahe},
 bölgesel histogram eşitlemeyi bir kırpma sınırıyla birleştiren CLAHE
 yöntemini tanımlamıştır. Bu çalışmada kullanılan tüm yöntemlerin
-uygulamaları OpenCV kütüphanesinden \cite{bradski2000opencv,opencvcontrib}
+uygulamaları OpenCV kütüphanesinden \citep{bradski2000opencv,opencvcontrib}
 alınmıştır.
 
 Literatürü çalışmamız açısından değerlendirdiğimizde iki noktayı
 belirleyici bulduk. Birincisi, KCF ve CSR-DCF'nin yayınlardaki tanımları
 ile OpenCV uygulamaları birebir aynı değildir; bu nedenle kullanılan
 öznitelikler ve kayıp ölçütü gibi ayrıntıları yayınlardan değil, OpenCV
-kaynak kodundan \cite{opencvcontrib} doğruladık (Bölüm~\ref{sec:yontem}).
+kaynak kodundan \citep{opencvcontrib} doğruladık (Bölüm~\ref{sec:yontem}).
 İkincisi, bu yayınlardaki ön işleme adımları (ör. MOSSE'deki logaritma
-dönüşümü ve kosinüs penceresi \cite{bolme2010mosse}) izleyicinin bir
+dönüşümü ve kosinüs penceresi \citep{bolme2010mosse}) izleyicinin bir
 parçasıdır; izleyiciden önce kareye uygulanan Gauss, medyan veya CLAHE gibi
 genel amaçlı filtrelerin etkisi bu yayınların konusu değildir. Bu etkiyi,
 izleyicileri değerlendirmede yaygın olarak kullanılan başarı ve hassasiyet
-ölçütleriyle \cite{wu2013otb,wu2015otb} ayrı bir deneyde ölçtük.
+ölçütleriyle \citep{wu2013otb,wu2015otb} ayrı bir deneyde ölçtük.

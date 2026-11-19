@@ -1,13 +1,14 @@
 % Bu dosya latex_tablolari.py tarafından üretilir; elle değiştirmeyin.
-\begin{table*}[!tp]
+\begin{table}[!htbp]
 \centering
-\footnotesize
-\caption{\MakeUppercase{Senaryolara göre ana deney sonuçları (C+K: CSRT+Kalman, K+K: KCF+Kalman)}}
+\small
+\caption{Senaryolara göre ana deney sonuçları (C+K: CSRT+Kalman, K+K: KCF+Kalman)}
 \label{tab:anasenaryo}
-\setlength{\tabcolsep}{4pt}
+\setlength{\tabcolsep}{5pt}
+\begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{lrrrrrrrrrrrr}
 \toprule
-Sen. & \multicolumn{4}{c}{Ortalama IoU} & \multicolumn{4}{c}{Track-loss (\%)} & \multicolumn{4}{c}{Kayma (\%)} \\
+\textbf{Sen.} & \multicolumn{4}{c}{\bfseries Ortalama IoU} & \multicolumn{4}{c}{\bfseries Track-loss (\%)} & \multicolumn{4}{c}{\bfseries Kayma (\%)} \\
 \midrule
  & CSRT & C+K & KCF & K+K & CSRT & C+K & KCF & K+K & CSRT & C+K & KCF & K+K \\
 \midrule
@@ -18,4 +19,5 @@ S4 & 0{,}383 & 0{,}483 & 0{,}328 & 0{,}424 & 36{,}2 & 17{,}2 & 67{,}2 & 48{,}2 &
 S5 & 0{,}863 & 0{,}863 & 0{,}526 & 0{,}639 & 0{,}0 & 0{,}0 & 36{,}2 & 13{,}6 & 0{,}0 & 0{,}0 & 0{,}0 & 4{,}0 \\
 \bottomrule
 \end{tabular}
-\end{table*}
+\end{adjustbox}
+\end{table}

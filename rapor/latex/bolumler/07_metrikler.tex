@@ -31,7 +31,33 @@ $\tau\in[0,1]$ değiştirilirken $\mathrm{IoU}>\tau$ olan kare oranını; eğrin
 altındaki alan (AUC) tek sayılık özeti verir:
 $\mathrm{AUC}=\frac{1}{101}\sum_{\tau\in\{0,0{,}01,\dots,1\}} S(\tau)$.
 Hassasiyet eğrisi merkez hatası eşiğini 0--50 piksel arasında değiştirir
-\cite{wu2013otb}.
+\citep{wu2013otb}.
+
+\begin{ornek}{Bir karede IoU ve merkez hatası}
+\deger{hesap/video} videosunun \deger{hesap/kare}. karesinde GT kutusu
+$B = (x, y, w, h) = (\deger{hesap/gtx}, \deger{hesap/gty}, \deger{hesap/gtw},
+\deger{hesap/gth})$, \deger{hesap/yontem} kutusu
+$A = (\deger{hesap/tx}, \deger{hesap/ty}, \deger{hesap/tw}, \deger{hesap/th})$'dir.
+Kesişim dikdörtgeninin köşeleri
+$x_1=\max(x_A,x_B)=\deger{hesap/kesx1}$, $y_1=\deger{hesap/kesy1}$,
+$x_2=\min(x_A+w_A,\,x_B+w_B)=\deger{hesap/kesx2}$, $y_2=\deger{hesap/kesy2}$
+olduğundan kesişim alanı
+$|A\cap B| = \deger{hesap/kesw}\times\deger{hesap/kesh} = \deger{hesap/kesisim}$
+piksel$^2$'dir. Alanlar $|A|=\deger{hesap/talan}$ ve $|B|=\deger{hesap/gtalan}$
+olduğundan birleşim $|A\cup B| = |A|+|B|-|A\cap B| = \deger{hesap/birlesim}$
+ve
+\[
+\mathrm{IoU} = \frac{\deger{hesap/kesisim}}{\deger{hesap/birlesim}} = \deger{hesap/iou}
+\]
+bulunur. Bu karede izleyici kutusu GT kutusunun tamamen içinde kaldığı için
+kesişim izleyici kutusunun kendisidir. Merkezler
+$c^A = (\deger{hesap/tcx};\ \deger{hesap/tcy})$ ve
+$c^B = (\deger{hesap/gtcx};\ \deger{hesap/gtcy})$ olduğundan merkez hatası
+$e = \sqrt{(\deger{hesap/dx})^2 + (\deger{hesap/dy})^2} = \deger{hesap/merkez}$
+pikseldir. IoU, \deger{param/iouesik} başarı eşiğinin, merkez hatası
+\deger{param/merkezesik}~px hassasiyet eşiğinin içinde kaldığından bu kare hem
+başarı hem hassasiyet hesabında başarılı sayılır.
+\end{ornek}
 
 \textbf{Kayma metriği neden eklendi?} Filtre deneyinde CSRT + CLAHE ile
 S1\_normal\_05 (Twinnings) videosunda track-loss belirgin biçimde azalırken

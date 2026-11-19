@@ -29,13 +29,13 @@ dönüştüğü için çözüm kapalı biçimdedir:
 \label{eq:mosse}
 \end{equation}
 burada $\hat{\cdot}$ ayrık Fourier dönüşümünü, $^{*}$ karmaşık eşleniği,
-$\odot$ eleman eleman çarpmayı gösterir \cite{bolme2010mosse}. Yeni karede
+$\odot$ eleman eleman çarpmayı gösterir \citep{bolme2010mosse}. Yeni karede
 filtre arama bölgesine uygulanır ve yanıt haritasının tepe noktası hedefin
 yeni konumu kabul edilir. Model her karede bir öğrenme oranıyla güncellenir.
 
 \subsection{KCF: kuram ve OpenCV uygulaması}
 
-KCF \cite{henriques2015kcf}, \eqref{eq:ridge} problemini bir çekirdekle
+KCF \citep{henriques2015kcf}, \eqref{eq:ridge} problemini bir çekirdekle
 doğrusal olmayan regresyona genişletir. Eğitim örneklerinin döngüsel
 ötelemeler olması sayesinde çekirdek matrisi de dolaşımlıdır ve çözüm
 \begin{equation}
@@ -51,11 +51,11 @@ biçiminde yine Fourier uzayında hesaplanır ($N$: piksel $\times$ kanal
 sayısı). Yanıt $\hat{\mathbf{f}}(\mathbf{z}) = \hat{\mathbf{k}}^{\mathbf{xz}} \odot \hat{\boldsymbol{\alpha}}$
 ile bulunur.
 
-OpenCV \texttt{opencv\_contrib} kaynak kodu \cite{opencvcontrib} ve kurulu
+\kenarnotu OpenCV \texttt{opencv\_contrib} kaynak kodu \citep{opencvcontrib} ve kurulu
 paketin varsayılan parametreleri incelendiğinde, OpenCV KCF'nin makaledeki
 HOG yerine \textbf{gri ton (sıkıştırılmadan) ve Color Names (PCA ile iki
 boyuta sıkıştırılmış)} öznitelikleri kullandığı görülmüştür
-\cite{danelljan2014cn}. Gri ton değerleri $x/255-0{,}5$ ile sıfır ortalamaya
+\citep{danelljan2014cn}. Gri ton değerleri $x/255-0{,}5$ ile sıfır ortalamaya
 yakın bir aralığa taşınır ve her öznitelik bir Hann penceresiyle çarpılır.
 Arama bölgesi hedef kutusunun iki katıdır; hedef alanı $80\times80$ pikseli
 aşarsa kare yarıya küçültülür. Gauss çekirdeğinin genişliği $\sigma=0{,}2$,
@@ -67,13 +67,13 @@ güncellenmez. Bu eşik, deneylerde KCF'nin davranışını belirleyen en
 
 \subsection{CSRT: kuram ve OpenCV uygulaması}
 
-CSR-DCF \cite{lukezic2017csrdcf,lukezic2018csrdcf}, \eqref{eq:ridge}
+CSR-DCF \citep{lukezic2017csrdcf,lukezic2018csrdcf}, \eqref{eq:ridge}
 problemine filtrenin yalnızca hedef piksellerinden öğrenmesini zorlayan bir
 uzamsal güvenilirlik maskesi $\mathbf{m}$ ekler ($\mathbf{h} = \mathbf{m}
 \odot \mathbf{h}$ kısıtı) ve problemi ADMM yinelemeleriyle çözer. Ayrıca her
 öznitelik kanalının yanıtı bir güvenilirlik ağırlığıyla birleştirilir.
 
-OpenCV uygulamasında (kaynak koddan doğrulanmıştır) öznitelikler HOG (32
+\kenarnotu OpenCV uygulamasında (kaynak koddan doğrulanmıştır) öznitelikler HOG (32
 kanal hesaplanır, ilk 18'i kullanılır), Color Names ve gri tondur; ham RGB
 kullanılmaz. Uzamsal güvenilirlik maskesi, HSV uzayında hedef ve çevresinden
 çıkarılan 16 bölmeli renk histogramlarından Bayes kuralıyla hesaplanan ön
@@ -81,7 +81,7 @@ plan olasılığının, merkeze yakın piksellere öncelik veren bir önsel olas
 ve Gauss ağırlıklı bir komşuluk düzenlemesinden geçirilip en yüksek değerin
 yarısında eşiklenmesiyle elde edilir. Arama parçası sabit bir şablon
 boyutuna (200) ölçeklenir; ölçek ayrı bir DSST tarzı filtreyle
-\cite{danelljan2014dsst} kestirilir. Kanal ağırlıkları, her kanalın tek
+\citep{danelljan2014dsst} kestirilir. Kanal ağırlıkları, her kanalın tek
 başına verdiği yanıtın tepe değeriyle orantılıdır; makaledeki ikinci
 ``tespit güvenilirliği'' terimini OpenCV kodunda bulamadık. Parametre adı
 \texttt{psr\_threshold} olsa da kod, PSR'yi değil yanıtın \textbf{tepe
@@ -93,6 +93,7 @@ Kutunun merkezi $c_x = x + w/2$, $c_y = y + h/2$; zaman $t = n/\text{fps}$'dir.
 Hız, ardışık iki başarılı kare arasında
 \begin{equation}
 v_n = \frac{\sqrt{(c_{x,n}-c_{x,n-1})^2 + (c_{y,n}-c_{y,n-1})^2}}{t_n - t_{n-1}} \quad [\text{piksel/s}]
+\label{eq:hiz}
 \end{equation}
 olarak hesaplanır. Kayıptan sonraki ilk başarılı karede hız hesaplanmaz;
 aksi halde kayıp süresince biriken konum farkı tek bir kareye yazılıp
@@ -101,6 +102,24 @@ izleyici başarısız sonucunu döndürürse; dönen kutunun genişliği veya
 yüksekliği sıfır/negatifse, değerlerden biri sayı değilse ya da kutu
 tamamen kadraj dışındaysa. Kadrajdan kısmen taşan kutular kadraj
 sınırlarına kırpılır.
+
+\begin{ornek}{Ardışık iki kareden hız}
+\deger{hesap/video} videosunun \deger{hesap/yontem} takip CSV'sinde
+\deger{hesap/onceki}. ve \deger{hesap/kare}. kareler \texttt{OK}'dir. Kutu
+merkezleri $(c_x, c_y)$ sırasıyla $(\deger{hesap/ocx};\ \deger{hesap/ocy})$
+ve $(\deger{hesap/tcxcsv};\ \deger{hesap/tcycsv})$ pikseldir; video
+\deger{hesap/fps}~fps olduğundan iki kare arasındaki süre
+$t_n - t_{n-1} = 1/\deger{hesap/fps}$~s'dir. Merkez farkları
+$\Delta c_x = \deger{hesap/hdx}$ ve $\Delta c_y = \deger{hesap/hdy}$ piksel,
+yer değiştirme $\sqrt{(\deger{hesap/hdx})^2 + (\deger{hesap/hdy})^2} =
+\deger{hesap/mesafe}$ pikseldir. Denklem~\eqref{eq:hiz} ile
+\[
+v_n = \deger{hesap/mesafe} \times \deger{hesap/fps} = \deger{hesap/hiz}\ \text{piksel/s}
+\]
+bulunur; bu değer CSV'deki \texttt{speed\_px\_s} sütunuyla
+(\deger{hesap/hizcsv}) aynıdır. Merkezlerin yarım piksel adımlı olması,
+$c_x = x + w/2$ tanımından kaynaklanır.
+\end{ornek}
 
 \subsection{Sıçrama denetimi}
 
@@ -117,7 +136,7 @@ uygulanmaz.
 
 İsteğe bağlı olarak (varsayılan kapalı) hedef merkezi, durumu
 $\mathbf{s} = [c_x, c_y, v_x, v_y]^\top$ olan sabit hız modelli bir Kalman
-filtresiyle \cite{kalman1960} izlenir:
+filtresiyle \citep{kalman1960} izlenir:
 \begin{equation}
 \mathbf{s}_n = \underbrace{\begin{bmatrix}1&0&1&0\\0&1&0&1\\0&0&1&0\\0&0&0&1\end{bmatrix}}_{\mathbf{F}} \mathbf{s}_{n-1} + \mathbf{w}_n , \quad
 \mathbf{z}_n = \underbrace{\begin{bmatrix}1&0&0&0\\0&1&0&0\end{bmatrix}}_{\mathbf{H}} \mathbf{s}_n + \mathbf{v}_n .

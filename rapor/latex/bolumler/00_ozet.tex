@@ -1,6 +1,9 @@
-% 00_ozet.tex - Özet ve anahtar kelimeler
+% 00_ozet.tex - Rapor başlığı, özet, anahtar kelimeler ve genel bakış
 
-\begin{abstract}
+\noindent{\color{lacivert}\LARGE\bfseries P5 — VİDEO TABANLI KİŞİ/NESNE TAKİP MODÜLÜ\par}
+\vspace{0.4cm}
+
+\section*{Özet}
 Bu çalışmada, bir videoda kullanıcının ilk karede seçtiği tek bir hedefi
 (kişi ya da nesne) kare kare izleyen, hedefin rotasını, piksel tabanlı
 hızını ve takibin kaybedildiği anları kaydeden bir takip modülü
@@ -27,9 +30,29 @@ konumlandırma isabetini düşürmüştür. Ayrıca, izleyicinin ``bulundu'' der
 hedeften uzakta durduğu sessiz başarısızlıkları ölçmek için bir kayma
 metriği tanımlanmış; kendi çekimimizde CSRT'nin kadraj dışındaki hedefi
 ``takip etmeye'' devam ettiği gösterilmiştir.
-\end{abstract}
 
-\begin{IEEEkeywords}
-Nesne takibi, korelasyon filtresi, CSRT, KCF, Kalman filtresi, ön işleme,
-alçak geçiren filtre, yüksek geçiren filtre, OTB, OpenCV.
-\end{IEEEkeywords}
+\medskip
+\noindent\textbf{Anahtar Kelimeler:} Nesne takibi, korelasyon filtresi, CSRT,
+KCF, Kalman filtresi, ön işleme, alçak geçiren filtre, yüksek geçiren filtre,
+OTB, OpenCV.
+
+\section*{Genel bakış}
+Bu rapor, EEM474 Görüntü İşleme dersi kapsamında geliştirdiğimiz video
+tabanlı takip modülünü, kullandığı yöntemlerin kuramıyla, OpenCV
+uygulamasının gerçekte yaptıklarıyla ve \deger{veri/toplam} videoluk bir veri
+setinde ölçülen sonuçlarıyla birlikte anlatır. Raporda şunlar ele alınmıştır:
+\begin{itemize}
+  \item Korelasyon filtresi tabanlı takibin ortak çerçevesi; CSRT ve KCF'nin
+  kuramı ile OpenCV uygulamaları arasındaki farklar
+  (Bölüm~\ref{sec:yontem}).
+  \item İzleyicilerin içinde zaten bulunan filtreler ve beş ön işleme
+  filtresinin ayrı bir deneyle ölçülen etkisi (Bölüm~\ref{sec:filtreler}).
+  \item Beş senaryoyu kapsayan veri seti, ground-truth hazırlama ve deney
+  protokolü (Bölüm~\ref{sec:veri}).
+  \item IoU, merkez hatası, track-loss, kayma ve yanlış takip metrikleri;
+  gerçek verilerle çözümlü örnekler (Bölüm~\ref{sec:metrikler}).
+  \item Ana deney sonuçları, hata analizi ve çalışmanın sınırlılıkları
+  (Bölüm~\ref{sec:sonuclar}--\ref{sec:sinir}).
+\end{itemize}
+
+\bigskip

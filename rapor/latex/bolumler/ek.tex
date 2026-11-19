@@ -1,7 +1,8 @@
 % ek.tex - Ekler (tek sütun düzeninde uzun tablolar)
 
-\onecolumn
-\appendices
+\clearpage
+\appendix
+\titleformat{\section}{\color{lacivert}\Large\bfseries}{Ek \thesection}{0.8em}{}
 
 \bolum{Veri seti ve video bazında sonuçlar}
 \label{sec:ek}
@@ -9,7 +10,7 @@
 Bu ekteki tüm tablolar \texttt{latex\_tablolari.py} tarafından deney
 sonuçlarından üretilmiştir.
 
-{\footnotesize\setlength{\tabcolsep}{3pt}
+{\footnotesize\setlength{\tabcolsep}{2.5pt}
 \input{uretilen/tablo_ek_veri}
 \input{uretilen/tablo_ek_video}
 \input{uretilen/tablo_ek_filtre}

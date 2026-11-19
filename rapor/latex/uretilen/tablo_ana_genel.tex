@@ -1,13 +1,14 @@
 % Bu dosya latex_tablolari.py tarafından üretilir; elle değiştirmeyin.
-\begin{table*}[!tp]
+\begin{table}[!htbp]
 \centering
-\footnotesize
-\caption{\MakeUppercase{Ana deney: 27 videonun ortalaması (kare/s: işlem hızı; yanlış takip: video başına kare)}}
+\small
+\caption{Ana deney: 27 videonun ortalaması (kare/s: işlem hızı; yanlış takip: video başına kare)}
 \label{tab:anagenel}
-\setlength{\tabcolsep}{4pt}
+\setlength{\tabcolsep}{5pt}
+\begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{lrrrrrrrr}
 \toprule
-Yöntem & IoU & AUC & Başarı & Hass. & Kayıp \% & Kayma \% & Yanlış & kare/s \\
+\textbf{Yöntem} & \textbf{IoU} & \textbf{AUC} & \textbf{Başarı} & \textbf{Hass.} & \textbf{Kayıp \%} & \textbf{Kayma \%} & \textbf{Yanlış} & \textbf{kare/s} \\
 \midrule
 CSRT & 0{,}677 & \deger{ana/CSRT/auc} & 0{,}783 & 0{,}798 & 15{,}2 & 2{,}21 & 0{,}78 & 53{,}8 \\
 CSRT+Kalman & 0{,}735 & \deger{ana/CSRTK/auc} & 0{,}846 & 0{,}862 & 7{,}2 & 4{,}75 & 0{,}78 & 47{,}4 \\
@@ -15,4 +16,5 @@ KCF & 0{,}374 & \deger{ana/KCF/auc} & 0{,}445 & 0{,}416 & 57{,}4 & 0{,}09 & 0{,}
 KCF+Kalman & 0{,}514 & \deger{ana/KCFK/auc} & 0{,}619 & 0{,}608 & 32{,}8 & 4{,}11 & 0{,}00 & 268{,}6 \\
 \bottomrule
 \end{tabular}
-\end{table*}
+\end{adjustbox}
+\end{table}

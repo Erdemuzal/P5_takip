@@ -1,8 +1,17 @@
 % Bu dosya latex_tablolari.py tarafından üretilir; elle değiştirmeyin.
-\begin{figure}[!t]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.49\linewidth]{sekiller/S4_basarili.png}\hfill
-\includegraphics[width=0.49\linewidth]{sekiller/S4_basarisiz.png}
-\caption{S4: başarılı (solda; \deger{ornek/S4/iyivideo}, \deger{ornek/S4/iyiyontem}, kare \deger{ornek/S4/iyikare}) ve başarısız (sağda; \deger{ornek/S4/kotuvideo}, \deger{ornek/S4/kotuyontem}, kare \deger{ornek/S4/kotukare}, \deger{ornek/S4/kotutur}) örnek. Yeşil: GT, kırmızı: takip}
+\begin{subfigure}[t]{0.48\textwidth}
+\centering
+\includegraphics[width=\linewidth]{sekiller/S4_basarili.png}
+\caption{Başarılı: \deger{ornek/S4/iyivideo}, \deger{ornek/S4/iyiyontem}, kare \deger{ornek/S4/iyikare}}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.48\textwidth}
+\centering
+\includegraphics[width=\linewidth]{sekiller/S4_basarisiz.png}
+\caption{Başarısız: \deger{ornek/S4/kotuvideo}, \deger{ornek/S4/kotuyontem}, kare \deger{ornek/S4/kotukare} (\deger{ornek/S4/kotutur})}
+\end{subfigure}
+\caption{S4: başarılı ve başarısız örnek kareler. Yeşil: GT, kırmızı: takip}
 \label{fig:ornekS4}
 \end{figure}

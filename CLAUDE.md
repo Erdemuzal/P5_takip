@@ -144,20 +144,39 @@ Senaryolar: S1 normal, S2 hızlı, S3 kapanma, S4 kadrajdan çıkma, S5 kamera/�
 
 ## LaTeX teknik rapor
 
-- `rapor/latex/`: `ana.tex` (IEEEtran journal, babel turkish, newtx),
-  `bolumler/00_ozet … 11_sonuc, ek.tex`, `kaynaklar.bib` (21 kaynak, DOI'liler
-  Crossref ile doğrulandı; uydurma DOI/sayfa yok), `uretilen/` (üretilir,
-  elle düzenlenmez), `sekiller/`. Derleme:
-  `powershell -ExecutionPolicy Bypass -File rapor\latex\derle.ps1`
-  (`-TablolariAtla` ile üretimi atlar) → `rapor/teknik_rapor.pdf` (20 sayfa:
-  ~17 ana metin + 3 ek). MiKTeX: `%LOCALAPPDATA%\Programs\MiKTeX\miktex\bin\x64`
+- **Düzen: hocanın ders notları biçimi** (IEEE sürümü git geçmişinde):
+  `article` 11pt, A4, 2 cm kenar, tek sütun, newtx; lacivert (#1F3B63)
+  başlıklar (titlesec; alt-alt başlıklar numarasız); üst bilgi "Samsun
+  Üniversitesi Elektrik-Elektronik Mühendisliği Görüntü İşleme EEM474", alt
+  bilgi "Sayfa N" (fancyhdr, gri, çizgisiz; kapakta yalnızca alt bilgi).
+  Kapak: GÖRÜNTÜ İŞLEME / EEM474, proje adı, "Ders Sorumlusu: Dr. Yasin
+  GENÇ" (e-posta yok), lacivert çerçeveli Ad Soyad | Öğrenci No tablosu,
+  tarih. Sayfa 2: büyük harf başlık, Özet, Genel bakış; sayfa 3 İçindekiler.
+  Denklem (5-1), Şekil/Tablo 5.1 (caption: kalın etiket + nokta), alt şekiller
+  (a)/(b) (subcaption), tablolarda ince lacivert booktabs çizgileri,
+  kalın başlık satırı; geniş tablolar adjustbox ile yalnızca gerekirse
+  küçülür. `\kenarnotu` (italik "Kenar notu:"), `ornek` ortamı ("Örnek 7.1:"),
+  3 çözümlü örnek (4.1 hız, 5.1 Gauss/unsharp frekans yanıtı, 7.1 IoU ve
+  merkez hatası) değerleri `latex_tablolari.cozumlu_ornek_degerleri`
+  (`hesap/*` anahtarları, S1 başarılı örnek karesi) üretir.
+  Atıf: natbib `[square,authoryear]`, `\citet` / `\citep`, stil
+  `plainnat-tr.bst` (plainnat'tan türetildi: vd., ve, cilt, ss., Türkçe
+  aylar); kaynakça "Kaynaklar", alfabetik. Tarihsiz web kaynakları
+  `year = {t.y.}`. Ek: `\appendix`, başlık "Ek A".
+- `rapor/latex/`: `ana.tex`, `bolumler/00_ozet … 11_sonuc, ek.tex`,
+  `kaynaklar.bib` (21 kaynak, DOI'liler Crossref ile doğrulandı; uydurma
+  DOI/sayfa yok), `uretilen/` (üretilir, elle düzenlenmez), `sekiller/`.
+  Derleme: `powershell -ExecutionPolicy Bypass -File rapor\latex\derle.ps1`
+  (`-TablolariAtla` ile üretimi atlar) → `rapor/teknik_rapor.pdf` (36 sayfa:
+  kapak, özet, içindekiler, ~29 sayfa ana metin + kaynaklar, 3 sayfa ek).
+  MiKTeX: `%LOCALAPPDATA%\Programs\MiKTeX\miktex\bin\x64`
   (bash oturumunda PATH'e elle eklenmeli; `pdftoppm`/`pdffonts` da orada).
 - **Bölümlerde deney sayısı elle yazılmaz**: `\deger{anahtar}` (eksikse
   kırmızı `??anahtar??`, derleme sonunda "EKSIK DEGER SAYISI"). Yeni sayı
   gerekirse `latex_tablolari.py`'de `\degerTanimla` üret.
-- Bölüm başlığı `\bolum{}` (`\MakeUppercase`; `\section` küçük büyük harfte
-  noktasız İ verir); tablo başlıkları da `\MakeUppercase` ile. Eksi işareti
-  `$-$` (`\textminus` Type 3 bitmap font üretir), ondalık `{,}`.
+- Bölüm başlığı `\bolum{}` (artık düz `\section`; başlıklar normal yazımda).
+  Eksi işareti metinde `$-$` (`\textminus` Type 3 bitmap font üretir),
+  matematik içinde kullanılan değerlerde düz `-`; ondalık `{,}`.
 - `\kendin{}` / `\dogrula{}` kırmızı işaretler; derleme sayılarını yazar.
   Tüm işaretler grup ağzından ("biz") dolduruldu, şu an 0 / 0; yeni işaret
   eklenmemeli. Kendi çekim bilgileri (kullanıcıdan): iPhone (model yok),

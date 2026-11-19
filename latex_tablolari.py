@@ -25,6 +25,7 @@ Sayı biçimi: Türkçe ondalık virgül (0,677).
 """
 
 import os
+import re
 import shutil
 import sys
 
@@ -110,33 +111,43 @@ def tablo_yaz(ad, icerik):
         dosya.write(icerik.strip() + "\n")
 
 
+def kalin_hucre(hucre):
+    """Tablo başlık hücresini kalın yazar (\\multicolumn içeriği de kalın olur)."""
+    hucre = hucre.strip()
+    if not hucre:
+        return hucre
+    if hucre.startswith("\\multicolumn"):
+        return re.sub(r"^(\\multicolumn\{\d+\}\{[^}]*\}\{)", r"\1\\bfseries ", hucre)
+    return "\\textbf{" + hucre + "}"
+
+
+def kalin_satir(hucreler):
+    """Başlık hücrelerini kalın yazıp ' & ' ile birleştirir."""
+    return " & ".join(kalin_hucre(h) for h in hucreler)
+
+
 def tablo_ortami(etiket, baslik, sutunlar, basliklar, satirlar, genis=False, kucuk=True, not_=None,
                  sigdir=False):
-    """booktabs tablosu üretir.
+    """booktabs tablosu üretir (tek sütun düzeni; başlık tablonun üstünde).
 
-    genis=True  : iki sütuna yayılan table* kullanılır.
-    sigdir=True : tablo, tek sütun genişliğine sığacak şekilde ölçeklenir.
+    genis, sigdir: eski iki sütunlu düzenden kalan parametreler; tek sütunda
+    tüm tablolar metin genişliğine sığdığı için artık etkisizdir.
     """
-    ortam = "table*" if genis else "table"
-    govde = [f"\\begin{{{ortam}}}[!tp]", "\\centering"]
+    govde = ["\\begin{table}[!htbp]", "\\centering"]
     if kucuk:
-        govde.append("\\footnotesize")
-    # IEEEtran tablo başlıklarını küçük büyük harfle yazar; Türkçe "i" noktasız
-    # görünmesin diye başlık babel'in Türkçe kurallarıyla büyük harfe çevrilir.
-    govde += [f"\\caption{{\\MakeUppercase{{{baslik}}}}}", f"\\label{{{etiket}}}",
-              "\\setlength{\\tabcolsep}{4pt}"]
-    if sigdir:
-        govde.append("\\resizebox{\\linewidth}{!}{%")
-    govde += [f"\\begin{{tabular}}{{{sutunlar}}}", "\\toprule",
-              " & ".join(basliklar) + " \\\\", "\\midrule"]
+        govde.append("\\small")
+    govde += [f"\\caption{{{baslik}}}", f"\\label{{{etiket}}}",
+              "\\setlength{\\tabcolsep}{5pt}",
+              # Yalnızca metin genişliğini aşan tablolar küçültülür
+              "\\begin{adjustbox}{max width=\\linewidth}",
+              f"\\begin{{tabular}}{{{sutunlar}}}", "\\toprule",
+              kalin_satir(basliklar) + " \\\\", "\\midrule"]
     for satir in satirlar:
         govde.append(satir if satir.startswith("\\") else satir + " \\\\")
-    govde += ["\\bottomrule", "\\end{tabular}"]
-    if sigdir:
-        govde.append("}")
+    govde += ["\\bottomrule", "\\end{tabular}", "\\end{adjustbox}"]
     if not_:
-        govde.append(f"\\\\[2pt]\\parbox{{\\linewidth}}{{\\scriptsize {not_}}}")
-    govde.append(f"\\end{{{ortam}}}")
+        govde.append(f"\\\\[2pt]\\parbox{{\\linewidth}}{{\\footnotesize {not_}}}")
+    govde.append("\\end{table}")
     return "\n".join(govde)
 
 
@@ -146,13 +157,20 @@ def sekil_kopyala(kaynak, hedef_ad):
     return hedef_ad
 
 
-def sekil_yaz(ad, dosya, baslik, etiket, genislik="\\linewidth", genis=False):
-    """Tek görselli şekil parçacığı yazar."""
-    ortam = "figure*" if genis else "figure"
+def sekil_yaz(ad, dosya, baslik, etiket, genislik="\\linewidth"):
+    """Tek görselli şekil parçacığı yazar (başlık şeklin altında)."""
     tablo_yaz(ad, "\n".join([
-        f"\\begin{{{ortam}}}[!tp]", "\\centering",
+        "\\begin{figure}[!htbp]", "\\centering",
         f"\\includegraphics[width={genislik}]{{sekiller/{dosya}}}",
-        f"\\caption{{{baslik}}}", f"\\label{{{etiket}}}", f"\\end{{{ortam}}}"]))
+        f"\\caption{{{baslik}}}", f"\\label{{{etiket}}}", "\\end{figure}"]))
+
+
+def alt_sekil(dosya, alt_baslik, genislik="0.48\\textwidth"):
+    """Yan yana alt şekil: (a), (b) etiketli ve başlığı panelin altında ortalı."""
+    return "\n".join([
+        f"\\begin{{subfigure}}[t]{{{genislik}}}", "\\centering",
+        f"\\includegraphics[width=\\linewidth]{{sekiller/{dosya}}}",
+        f"\\caption{{{alt_baslik}}}", "\\end{subfigure}"])
 
 
 # ---------------------------------------------------------------------------
@@ -411,6 +429,7 @@ def ornek_degerleri(d, v, kareler):
     harita = veri_seti_listesi.kaynak_haritasini_oku()
     oncelik = {"kendi çekimim": 0, "OTB": 1, "sentetik": 2}
     durum_adi = {"yanlis_takip": "yanlış takip", "kayma": "kayma", "kayip": "kayıp"}
+    secimler = {}  # senaryo -> (video, yöntem, başarılı örnek karesi)
     for kod in ["S1", "S2", "S3", "S4", "S5"]:
         adaylar = [{"video": vi, "yontem": y, "kareler": t} for (vi, y), t in kareler.items()
                    if vi.startswith(kod) and "Kalman" not in y]
@@ -431,7 +450,90 @@ def ornek_degerleri(d, v, kareler):
                 d.ekle(f"ornek/{kod}/iyiyontem", a["yontem"])
                 d.ekle(f"ornek/{kod}/iyikare", tam(s["frame"]))
                 d.ekle(f"ornek/{kod}/iyiiou", sayi(s["iou"], 2))
+                secimler[kod] = (a["video"], a["yontem"], int(s["frame"]))
                 break
+    return secimler
+
+
+def cozumlu_ornek_degerleri(d, secim):
+    """Rapordaki çözümlü örnekler için gerçek verilerden ara değerler üretir.
+
+    Örnek (IoU ve merkez hatası) ve örnek (hız): S1 başarılı örnek karesi ve bir
+    önceki kare (takip CSV'si ve GT CSV'si). Örnek (frekans yanıtı): ana
+    deneylerdeki Gauss çekirdeği (5x5, sigma=1) ve unsharp mask (k=1).
+    """
+    import cv2
+
+    video, yontem, kare = secim
+    ad = os.path.splitext(video)[0]
+    takip = pd.read_csv(os.path.join(CIKTI, "deney", f"{ad}_{yontem}.csv")).set_index("frame")
+    gt = pd.read_csv(os.path.join("ground_truth", f"{ad}_gt.csv")).set_index("frame")
+    t, g = takip.loc[kare], gt.loc[kare]
+    kutu_t = (int(t.x), int(t.y), int(t.w), int(t.h))
+    kutu_g = (int(g.x), int(g.y), int(g.w), int(g.h))
+
+    d.ekle("hesap/video", latex_kacis(ad))
+    d.ekle("hesap/yontem", yontem)
+    d.ekle("hesap/kare", tam(kare))
+    d.ekle("hesap/onceki", tam(kare - 1))
+    for on_ek, kutu in (("gt", kutu_g), ("t", kutu_t)):
+        for ad_, deger in zip("xywh", kutu):
+            d.ekle(f"hesap/{on_ek}{ad_}", tam(deger))
+        d.ekle(f"hesap/{on_ek}alan", tam(kutu[2] * kutu[3]))
+        d.ekle(f"hesap/{on_ek}cx", sayi(kutu[0] + kutu[2] / 2, 1))
+        d.ekle(f"hesap/{on_ek}cy", sayi(kutu[1] + kutu[3] / 2, 1))
+    x1, y1 = max(kutu_g[0], kutu_t[0]), max(kutu_g[1], kutu_t[1])
+    x2 = min(kutu_g[0] + kutu_g[2], kutu_t[0] + kutu_t[2])
+    y2 = min(kutu_g[1] + kutu_g[3], kutu_t[1] + kutu_t[3])
+    kes_w, kes_h = max(0, x2 - x1), max(0, y2 - y1)
+    kesisim = kes_w * kes_h
+    birlesim = kutu_g[2] * kutu_g[3] + kutu_t[2] * kutu_t[3] - kesisim
+    iou = kesisim / birlesim
+    # Raporda verilen elle hesap, sistemin kullandığı fonksiyonla aynı olmalı
+    assert abs(iou - dogrulama.iou(kutu_g, kutu_t)) < 1e-9
+    for anahtar, deger in (("kesx1", x1), ("kesy1", y1), ("kesx2", x2), ("kesy2", y2),
+                           ("kesw", kes_w), ("kesh", kes_h), ("kesisim", kesisim),
+                           ("birlesim", birlesim)):
+        d.ekle(f"hesap/{anahtar}", tam(deger))
+    d.ekle("hesap/iou", sayi(iou, 3))
+    dx = (kutu_t[0] + kutu_t[2] / 2) - (kutu_g[0] + kutu_g[2] / 2)
+    dy = (kutu_t[1] + kutu_t[3] / 2) - (kutu_g[1] + kutu_g[3] / 2)
+    hata = float(np.hypot(dx, dy))
+    assert abs(hata - dogrulama.merkez_hatasi(kutu_g, kutu_t)) < 1e-9
+    # Bu değerler matematik kipinde kullanıldığı için eksi işareti "$-$" değil "-"
+    d.ekle("hesap/dx", sayi(dx, 1).replace("$-$", "-"))
+    d.ekle("hesap/dy", sayi(dy, 1).replace("$-$", "-"))
+    d.ekle("hesap/merkez", sayi(hata, 2))
+
+    # Hız: bir önceki kare ile bu kare (ikisi de OK olmalı)
+    o = takip.loc[kare - 1]
+    assert o.status == "OK" and t.status == "OK"
+    dt = float(t.time_s - o.time_s)
+    fps = round(1.0 / dt)  # CSV'deki zaman damgalarından (time_s = kare / fps)
+    hdx, hdy = float(t.cx - o.cx), float(t.cy - o.cy)
+    mesafe = float(np.hypot(hdx, hdy))
+    d.ekle("hesap/ocx", sayi(o.cx, 1))
+    d.ekle("hesap/ocy", sayi(o.cy, 1))
+    d.ekle("hesap/tcxcsv", sayi(t.cx, 1))
+    d.ekle("hesap/tcycsv", sayi(t.cy, 1))
+    d.ekle("hesap/hdx", sayi(hdx, 1).replace("$-$", "-"))
+    d.ekle("hesap/hdy", sayi(hdy, 1).replace("$-$", "-"))
+    d.ekle("hesap/mesafe", sayi(mesafe, 3))
+    d.ekle("hesap/fps", tam(fps))
+    d.ekle("hesap/hiz", sayi(mesafe * fps, 2))
+    d.ekle("hesap/hizcsv", sayi(float(t.speed_px_s), 2))
+
+    # Frekans yanıtı: H(f) = sum g[n] cos(2*pi*f*n), n = -2..2 (simetrik çekirdek)
+    cekirdek = cv2.getGaussianKernel(on_isleme.GAUSS_CEKIRDEK[0], on_isleme.GAUSS_SIGMA).ravel()
+    merkez = len(cekirdek) // 2
+    for n in range(merkez + 1):
+        d.ekle(f"hesap/g{n}", sayi(cekirdek[merkez + n], 4))
+    k = on_isleme.KESKINLESTIRME_K
+    for etiket, f in (("ceyrek", 0.25), ("yarim", 0.5)):
+        h = sum(cekirdek[merkez + n] * np.cos(2 * np.pi * f * n) for n in range(-merkez, merkez + 1))
+        d.ekle(f"hesap/H{etiket}", sayi(h, 4))
+        d.ekle(f"hesap/U{etiket}", sayi(1 + k * (1 - h), 4))
+    d.ekle("hesap/k", sayi(k, 1))
 
 
 # ---------------------------------------------------------------------------
@@ -621,15 +723,15 @@ def tablolar_uret(v, f_fark, ok_tablo, t_fark):
                                     latex_kacis(r.kaynak if r.kaynak_turu == "OTB" else "--").replace("OTB (", "").rstrip(")"),
                                     r.cozunurluk.replace("x", "$\\times$"), sayi(r.fps, 1), sayi(r.sure_s, 2),
                                     tam(r.kare_sayisi), tam(r.gt_araligi)]) + " \\\\")
+    ek_veri_baslik = kalin_satir(["Video", "Kaynak", "OTB dizisi ve nitelikleri", "Çözünürlük", "FPS",
+                                  "Süre (s)", "Kare", "GT aralığı"]) + " \\\\ \\midrule"
     tablo_yaz("tablo_ek_veri.tex", "\n".join([
-        "\\begin{longtable}{llp{6.2cm}lrrrr}",
+        "\\begin{longtable}{llp{5.0cm}lrrrr}",
         "\\caption{Veri setindeki videolar (OTB nitelikleri: IV aydınlatma, SV ölçek, OCC kapanma, "
         "DEF şekil bozulması, MB bulanıklık, FM hızlı hareket, IPR/OPR dönme, OV kadraj dışı, "
         "BC karmaşık arka plan, LR düşük çözünürlük)}\\label{tab:ekveri}\\\\",
-        "\\toprule Video & Kaynak & OTB dizisi ve nitelikleri & Çözünürlük & FPS & Süre (s) & Kare & GT aralığı \\\\ \\midrule",
-        "\\endfirsthead",
-        "\\toprule Video & Kaynak & OTB dizisi ve nitelikleri & Çözünürlük & FPS & Süre (s) & Kare & GT aralığı \\\\ \\midrule",
-        "\\endhead", "\\bottomrule", "\\endfoot"] + satirlar + ["\\end{longtable}"]))
+        "\\toprule " + ek_veri_baslik, "\\endfirsthead",
+        "\\toprule " + ek_veri_baslik, "\\endhead", "\\bottomrule", "\\endfoot"] + satirlar + ["\\end{longtable}"]))
 
     # 12) Ek: video bazında ana deney sonuçları
     satirlar = []
@@ -643,11 +745,12 @@ def tablolar_uret(v, f_fark, ok_tablo, t_fark):
                                         tam(s["yanlis_takip_sayisi"]), tam(s["kayip_olay_sayisi"]),
                                         tam(s["yeniden_tespit_sayisi"]), sayi(s["fps_islem"], 1)]) + " \\\\")
         satirlar.append("\\midrule")
-    baslik = ("Video & Yöntem & IoU & Başarı & Hass. & Merkez (px) & Kayıp\\% & Kayma\\% & Yanlış & "
-              "Kayıp olayı & Yeniden tespit & kare/s \\\\ \\midrule")
+    baslik = kalin_satir(["Video", "Yöntem", "IoU", "Başarı", "Hass.", "Merkez", "Kayıp\\%",
+                          "Kayma\\%", "Yanlış", "Olay", "Y.\\,tespit", "kare/s"]) + " \\\\ \\midrule"
     tablo_yaz("tablo_ek_video.tex", "\n".join([
         "\\begin{longtable}{llrrrrrrrrrr}",
-        "\\caption{Ana deney: video ve yöntem bazında sonuçlar}\\label{tab:ekvideo}\\\\",
+        "\\caption{Ana deney: video ve yöntem bazında sonuçlar (Merkez: ortalama merkez hatası, px; "
+        "Olay: kayıp olayı sayısı; Y.\\,tespit: yeniden tespit sayısı)}\\label{tab:ekvideo}\\\\",
         "\\toprule " + baslik, "\\endfirsthead", "\\toprule " + baslik, "\\endhead",
         "\\bottomrule", "\\endfoot"] + satirlar[:-1] + ["\\end{longtable}"]))
 
@@ -661,8 +764,8 @@ def tablolar_uret(v, f_fark, ok_tablo, t_fark):
             hucre += [sayi(g.loc[f, "fark"], 2, True) for f in on_isleme.FILTRELER[1:]]
         satirlar.append(" & ".join(hucre) + " \\\\")
     kisa = ["G", "M", "B", "K", "C"]
-    baslik = ("Video & \\multicolumn{6}{c}{CSRT} & \\multicolumn{6}{c}{KCF} \\\\ & yok IoU & "
-              + " & ".join(kisa) + " & yok IoU & " + " & ".join(kisa) + " \\\\ \\midrule")
+    baslik = (kalin_satir(["Video", "\\multicolumn{6}{c}{CSRT}", "\\multicolumn{6}{c}{KCF}"])
+              + " \\\\ & " + kalin_satir(["yok IoU"] + kisa + ["yok IoU"] + kisa) + " \\\\ \\midrule")
     tablo_yaz("tablo_ek_filtre.tex", "\n".join([
         "\\begin{longtable}{lrrrrrrrrrrrr}",
         "\\caption{Filtre deneyi: video bazında IoU farkı (filtre $-$ yok). G: Gauss, M: medyan, "
@@ -685,7 +788,7 @@ def sekiller_uret():
     sekil_kopyala(os.path.join("rapor", "gorseller", "gui_ekran.png"), "gui_ekran.png")
     sekil_yaz("sekil_gui.tex", "gui_ekran.png",
               "Tkinter arayüzü: solda video ve rota, sağda takip bilgileri ve ön işleme seçimi",
-              "fig:gui")
+              "fig:gui", genislik="0.85\\textwidth")
 
     for kaynak, hedef, baslik, etiket, genis in [
         (os.path.join(g, "karsilastirma_ortalama_iou.png"), "karsilastirma_iou.png",
@@ -724,30 +827,32 @@ def sekiller_uret():
     ]:
         sekil_kopyala(kaynak, hedef)
         sekil_yaz(f"sekil_{os.path.splitext(hedef)[0]}.tex", hedef, baslik, etiket,
-                  genislik="0.9\\textwidth" if genis else "\\linewidth", genis=genis)
+                  genislik="\\textwidth" if genis else "0.72\\textwidth")
 
     # Başarı ve hassasiyet eğrileri yan yana (geniş şekil)
     sekil_kopyala(os.path.join(g, "basari_egrisi.png"), "basari_egrisi.png")
     sekil_kopyala(os.path.join(g, "hassasiyet_egrisi.png"), "hassasiyet_egrisi.png")
     tablo_yaz("sekil_egriler.tex", "\n".join([
-        "\\begin{figure*}[!t]", "\\centering",
-        "\\includegraphics[width=0.45\\textwidth]{sekiller/basari_egrisi.png}\\hfill",
-        "\\includegraphics[width=0.45\\textwidth]{sekiller/hassasiyet_egrisi.png}",
-        "\\caption{Tüm videolar üzerinden başarı eğrisi (solda, AUC ile) ve hassasiyet eğrisi "
-        "(sağda, kesikli çizgi 20 px)}", "\\label{fig:egriler}", "\\end{figure*}"]))
+        "\\begin{figure}[!htbp]", "\\centering",
+        alt_sekil("basari_egrisi.png", "Başarı eğrisi (AUC ile)"), "\\hfill",
+        alt_sekil("hassasiyet_egrisi.png", "Hassasiyet eğrisi (kesikli çizgi: 20 px)"),
+        "\\caption{Tüm videolar üzerinden başarı ve hassasiyet eğrileri}",
+        "\\label{fig:egriler}", "\\end{figure}"]))
 
-    # Senaryo başına başarılı / başarısız örnek kareler
+    # Senaryo başına başarılı / başarısız örnek kareler: (a) başarılı, (b) başarısız
     for kod in ["S1", "S2", "S3", "S4", "S5"]:
         sekil_kopyala(os.path.join(ok, f"{kod}_basarili.png"), f"{kod}_basarili.png")
         sekil_kopyala(os.path.join(ok, f"{kod}_basarisiz.png"), f"{kod}_basarisiz.png")
         tablo_yaz(f"sekil_ornek_{kod}.tex", "\n".join([
-            "\\begin{figure}[!t]", "\\centering",
-            f"\\includegraphics[width=0.49\\linewidth]{{sekiller/{kod}_basarili.png}}\\hfill",
-            f"\\includegraphics[width=0.49\\linewidth]{{sekiller/{kod}_basarisiz.png}}",
-            f"\\caption{{{kod}: başarılı (solda; \\deger{{ornek/{kod}/iyivideo}}, \\deger{{ornek/{kod}/iyiyontem}}, "
-            f"kare \\deger{{ornek/{kod}/iyikare}}) ve başarısız (sağda; \\deger{{ornek/{kod}/kotuvideo}}, "
-            f"\\deger{{ornek/{kod}/kotuyontem}}, kare \\deger{{ornek/{kod}/kotukare}}, "
-            f"\\deger{{ornek/{kod}/kotutur}}) örnek. Yeşil: GT, kırmızı: takip}}",
+            "\\begin{figure}[!htbp]", "\\centering",
+            alt_sekil(f"{kod}_basarili.png",
+                      f"Başarılı: \\deger{{ornek/{kod}/iyivideo}}, \\deger{{ornek/{kod}/iyiyontem}}, "
+                      f"kare \\deger{{ornek/{kod}/iyikare}}"),
+            "\\hfill",
+            alt_sekil(f"{kod}_basarisiz.png",
+                      f"Başarısız: \\deger{{ornek/{kod}/kotuvideo}}, \\deger{{ornek/{kod}/kotuyontem}}, "
+                      f"kare \\deger{{ornek/{kod}/kotukare}} (\\deger{{ornek/{kod}/kotutur}})"),
+            f"\\caption{{{kod}: başarılı ve başarısız örnek kareler. Yeşil: GT, kırmızı: takip}}",
             f"\\label{{fig:ornek{kod}}}", "\\end{figure}"]))
 
 
@@ -776,7 +881,8 @@ def main():
         d.ekle(f"filtre/{tracker}/{filtre}/okkotulesen", tam((g["fark"] < -0.02).sum()))
     t_fark = tarama_degerleri(d, v)
     hiz_tekrari(d, v)
-    ornek_degerleri(d, v, kareler)
+    secimler = ornek_degerleri(d, v, kareler)
+    cozumlu_ornek_degerleri(d, secimler["S1"])
     d.yaz(os.path.join(URETILEN, "degerler.tex"))
 
     tablolar_uret(v, f_fark, ok_tablo, t_fark)
