@@ -150,8 +150,11 @@ Senaryolar: S1 normal, S2 hızlı, S3 kapanma, S4 kadrajdan çıkma, S5 kamera/�
   Üniversitesi Elektrik-Elektronik Mühendisliği Görüntü İşleme EEM474", alt
   bilgi "Sayfa N" (fancyhdr, gri, çizgisiz; kapakta yalnızca alt bilgi).
   Kapak: GÖRÜNTÜ İŞLEME / EEM474, proje adı, "Ders Sorumlusu: Dr. Yasin
-  GENÇ" (e-posta yok), lacivert çerçeveli Ad Soyad | Öğrenci No tablosu,
-  tarih. Sayfa 2: büyük harf başlık, Özet, Genel bakış; sayfa 3 İçindekiler.
+  GENÇ" (e-posta yok), lacivert çerçeveli Ad Soyad | Öğrenci No tablosu.
+  **Rapor yazılma/derlenme zamanını göstermez:** kapakta tarih yok, `\today`
+  / `\date` kullanılmaz, kaynakçada erişim tarihi yok, PDF'e
+  `\pdfinfoomitdate=1` ve `\pdftrailerid{}` ile tarih/ID yazılmaz (yayın
+  yılları kalır). Yeni tarih eklenmemeli. Sayfa 2: büyük harf başlık, Özet, Genel bakış; sayfa 3 İçindekiler.
   Denklem (5-1), Şekil/Tablo 5.1 (caption: kalın etiket + nokta), alt şekiller
   (a)/(b) (subcaption), tablolarda ince lacivert booktabs çizgileri,
   kalın başlık satırı; geniş tablolar adjustbox ile yalnızca gerekirse
