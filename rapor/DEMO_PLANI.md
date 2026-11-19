@@ -20,8 +20,17 @@ Toplam süre: yaklaşık **4 dakika**. Sunumdaki "Canlı gösterim" slaytında
    ```
    S4_cikis_07 kendi çekimimizdir; `kendi_video_hazirla.py` ile
    `kendi_videolar_ham/` klasöründen yeniden üretilir.
-3. **Yedek videolar hazır:** `ciktilar/demo_yedek/` (aşağıdaki tablo).
-   Canlı gösterimde sorun çıkarsa bu `.mp4` dosyalarını oynatın. Yeniden
+3. **Yedekler (sırayla):**
+   - **Birinci yedek: sunuma gömülü iki video** (12. ve 13. slayt). Sunumun
+     içinde olduğu için başka program gerekmez; slaytta videoya tıklayın.
+     - 12. slayt: S4_cikis_06, CSRT (10,4 s).
+     - 13. slayt: S4_cikis_07, solda CSRT, sağda KCF, aynı kareler (20,4 s).
+       Oynatmadan önce görünen kare 251'de kişi kadraj dışındadır: CSRT "Takip
+       başarılı", KCF "Takip kaybedildi" der. Adım 2'nin yerine geçer.
+     - Kaynak dosyalar `ciktilar/sunum_videolari/`; `python sunum_videolari.py
+       --yenile` ile yeniden üretilir (ffmpeg gerekir).
+   - **İkinci yedek:** `ciktilar/demo_yedek/` (aşağıdaki tablo); diğer adımlar
+     (filtre listesi, Kalman) için bu `.mp4` dosyalarını oynatın. Yeniden
    üretmek gerekirse (ROI'ler GT'nin ilk karesinden):
    ```powershell
    python main.py --video videolar\S1_normal_04.mp4 --tracker CSRT --roi 141,73,27,34 --cikti ciktilar\demo_yedek --gostermeden
@@ -109,8 +118,9 @@ Her videonun yanında aynı adla `.csv`, `_olaylar.csv`, `_rota.png` ve
 
 ## Bir sorun çıkarsa
 
-- Arayüz açılmazsa veya takip beklenenden farklı giderse: yukarıdaki yedek
-  videoları sırayla oynatın.
+- Arayüz açılmazsa veya takip beklenenden farklı giderse: önce 12. ve 13.
+  slayttaki gömülü videoları oynatın; diğer adımlar için `ciktilar/demo_yedek/`
+  videolarını kullanın.
 - ROI büyük çizilirse arka plan da öğrenilir; yalnızca hedefi kapsayan sıkı
   bir kutu çizin.
 - CSRT ile KCF arasındaki hız farkı sorulursa: arayüz videoyu kendi fps'inde

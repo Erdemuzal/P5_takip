@@ -34,6 +34,8 @@ from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 from pptx.oxml.ns import qn
 from pptx.util import Emu, Inches, Pt
 
+import sunum_videolari
+
 SUNUM_YOLU = os.path.join("rapor", "sunum.pptx")
 LATEX_KLASORU = os.path.join("rapor", "latex")
 DEGERLER_YOLU = os.path.join(LATEX_KLASORU, "uretilen", "degerler.tex")
@@ -287,6 +289,84 @@ def ok_ekle(slayt, x1, y1, x2, y2):
     baglanti.line.width = Pt(1.75)
     ln = baglanti.line._get_or_add_ln()
     ln.append(ln.makeelement(qn("a:tailEnd"), {"type": "triangle", "w": "med", "len": "med"}))
+
+
+def ondalik(sayi, basamak=1):
+    """Sayıyı Türkçe ondalık virgülle yazar (10.4 -> 10,4)."""
+    return f"{sayi:.{basamak}f}".replace(".", ",")
+
+
+def video_ekle(slayt, video, poster, ust, en_fazla_yukseklik, oran, yazi):
+    """Videoyu (poster karesiyle) slayta büyük ve ortalı gömer; altına küçük yazı ekler."""
+    genislik = min(SLAYT_G - 1.0, en_fazla_yukseklik * oran)
+    yukseklik = genislik / oran
+    sol = (SLAYT_G - genislik) / 2
+    slayt.shapes.add_movie(video, Inches(sol), Inches(ust), Inches(genislik), Inches(yukseklik),
+                           poster_frame_image=poster, mime_type="video/mp4")
+    sekil_yazisi(slayt, 0.8, ust + yukseklik + 0.08, SLAYT_G - 1.6, "", yazi, boyut=15)
+
+
+def video_zamanlari():
+    """Konuşmacı notları için olay zamanlarını (saniye) takip CSV'leri ve GT'den hesaplar."""
+    import pandas as pd
+
+    def oku(ad):
+        return pd.read_csv(os.path.join(sunum_videolari.HAM_KLASOR, ad))
+
+    def gt(video):
+        return pd.read_csv(os.path.join("ground_truth", f"{video}_gt.csv"))
+
+    def sn(kare):
+        return ondalik(kare / sunum_videolari.FPS)
+
+    z = {}
+    t06, g06 = oku("S4_cikis_06_CSRT.csv"), gt("S4_cikis_06")
+    sag_kenar = g06["x"] + g06["w"]
+    z["06_sure"] = sn(len(t06))
+    z["06_donus"] = sn(int(g06.loc[sag_kenar.idxmax(), "frame"]))
+    z["06_kayip"] = sn(int(t06[t06["status"] == "LOST"]["frame"].min()))
+    bos06 = g06[g06["x"].isna()]["frame"]
+    z["06_giris"] = sn(int(g06[(g06["frame"] > bos06.max()) & g06["x"].notna()]["frame"].min()))
+
+    t07k, g07 = oku("S4_cikis_07_KCF.csv"), gt("S4_cikis_07")
+    z["07_sure"] = sn(len(t07k))
+    z["07_kcf_kayip"] = sn(int(t07k[t07k["status"] == "LOST"]["frame"].min()))
+    bos = g07[g07["x"].isna()]["frame"].tolist()
+    ilk_grup = [k for k in bos if k < bos[0] + 200]
+    ikinci_grup = [k for k in bos if k not in ilk_grup]
+    z["07_cikis1"] = sn(ilk_grup[0])
+    z["07_giris1"] = sn(int(g07[(g07["frame"] > ilk_grup[-1]) & g07["x"].notna()]["frame"].min()))
+    z["07_cikis2"] = sn(ikinci_grup[0])
+    return z
+
+
+def app_xml_duzelt(yol, slayt_sayisi, video_sayisi):
+    """docProps/app.xml'i sadeleştirir: tarafsız uygulama adı, 16:9, doğru sayılar, tarih yok.
+
+    python-pptx'in boş şablonundan "Microsoft Macintosh PowerPoint" ve "4:3"
+    bilgileri kalıyordu; dosya yeniden paketlenerek bu kısım değiştirilir.
+    """
+    import shutil
+    import zipfile
+
+    app = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+           '<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" '
+           'xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes">'
+           '<TotalTime>0</TotalTime><Application>sunum_olustur.py</Application>'
+           '<PresentationFormat>Geniş ekran (16:9)</PresentationFormat>'
+           f'<Slides>{slayt_sayisi}</Slides><Notes>{slayt_sayisi}</Notes><HiddenSlides>0</HiddenSlides>'
+           f'<MMClips>{video_sayisi}</MMClips><ScaleCrop>false</ScaleCrop>'
+           f'<Company>{GRUP_ADI}</Company><LinksUpToDate>false</LinksUpToDate>'
+           '<SharedDoc>false</SharedDoc><HyperlinksChanged>false</HyperlinksChanged></Properties>')
+    gecici = yol + ".tmp"
+    with zipfile.ZipFile(yol) as eski, zipfile.ZipFile(gecici, "w") as yeni:
+        for oge in eski.infolist():
+            veri = app.encode("utf-8") if oge.filename == "docProps/app.xml" else eski.read(oge.filename)
+            sikistirma = zipfile.ZIP_STORED if oge.filename.endswith(".mp4") else zipfile.ZIP_DEFLATED
+            bilgi = zipfile.ZipInfo(oge.filename, date_time=(1980, 1, 1, 0, 0, 0))
+            bilgi.compress_type = sikistirma
+            yeni.writestr(bilgi, veri)
+    shutil.move(gecici, yol)
 
 
 def ust_alt_bilgi_ekle(sunum):
@@ -602,8 +682,50 @@ dakika sürecek.
         "**2.** Kadrajdan çıkma: S4_cikis_07 — CSRT \"başarılı\" demeyi sürdürür, KCF kaybı bildirir",
         "**3.** Ön işleme filtresi açılır listesi: S1_normal_05, CSRT + CLAHE",
         "**4.** Kalman ve yeniden tespit: S3_kapanma_01, KCF ile Kalman kapalı / açık",
-        "Yedek videolar: ciktilar/demo_yedek/ (rapor/DEMO_PLANI.md)",
+        "Yedek: önce sonraki iki slayttaki gömülü videolar, sonra ciktilar/demo_yedek/ (DEMO_PLANI.md)",
     ], boyut=22, aralik=16)
+
+    # 11a) GÖMÜLÜ VİDEO: S4_cikis_06, CSRT -----------------------------------
+    z = video_zamanlari()
+    slayt = yeni_slayt(sunum, "Sistem çalışırken: kendi çekimimiz (S4_cikis_06, CSRT)",
+                       "Arayüz ve gösterim", f"""
+Bu video sistemimizin komut satırı modunda ürettiği işlenmiş video; kendi
+çekimimiz S4_cikis_06 üzerinde CSRT çalışıyor. Video {z['06_sure']} saniye sürüyor.
+Sol üstte kare numarası, zaman, piksel bölü saniye cinsinden hız ve takip durumu
+yazıyor; yeşil kutu hedef, mavi çizgi rota. Videoyu başlatın. İlk saniyelerde
+kişi sağa yürüyor ve CSRT onu iyi izliyor. Yaklaşık {z['06_donus']} s'de
+kişi sağ kenarda geri dönüyor; buradan sonra kutunun hedef hâlâ görünürken
+yavaş yavaş kaydığına dikkat edin. Yaklaşık {z['06_kayip']} s'de kişi sol
+kenardan çıkarken CSRT kayıp bildiriyor ve çerçeve kırmızıya dönüyor. Kişi
+{z['06_giris']} s civarında aynı kenardan geri giriyor, ama CSRT onu bir
+daha bulamıyor; bu videoda Kalman'lı yeniden tespit de tetiklenmedi. Yani bu
+video hem sistemin çalıştığını hem de kayıptan sonra toparlanamamayı gösteriyor.
+""")
+    sure, vg, vy, _ = sunum_videolari.video_bilgisi(sunum_videolari.VIDEO_06)
+    video_ekle(slayt, sunum_videolari.VIDEO_06, sunum_videolari.POSTER_06, 1.45, 5.0, vg / vy,
+               f"S4_cikis_06, CSRT ({ondalik(sure)} s). Yeşil: takip kutusu, mavi: rota; sol üstte kare, "
+               "zaman, hız ve durum")
+
+    # 11b) GÖMÜLÜ VİDEO: S4_cikis_07, CSRT ve KCF yan yana -------------------
+    slayt = yeni_slayt(sunum, "Kadrajdan çıkan hedef: CSRT ve KCF (S4_cikis_07)",
+                       "Arayüz ve gösterim", f"""
+Bu videoda kendi çekimimiz S4_cikis_07'yi aynı karelerle yan yana gösteriyoruz:
+solda CSRT, sağda KCF. Video {z['07_sure']} saniye sürüyor. Slaytta oynatmadan önce
+görünen kare, kişinin kadraj dışında olduğu bir an: solda CSRT hâlâ "Takip
+başarılı" diyor, sağda KCF "Takip kaybedildi" diyor. Videoyu başlatın.
+Yaklaşık {z['07_kcf_kayip']} s'de, kişi sağ kenara yaklaşırken KCF kaybı
+bildiriyor. {z['07_cikis1']} s'de kişi kadrajdan tamamen çıkıyor; CSRT'nin
+yeşil kutusunun boş zemin ve ağaçlar üzerinde kaldığını ve durumun yeşil
+kaldığını gösterin. Kişi {z['07_giris1']} s civarında geri giriyor ve
+{z['07_cikis2']} s'de bu kez sol kenardan yeniden çıkıyor; CSRT yine
+"başarılı" demeyi sürdürüyor. Buradaki ders: track-loss'a göre CSRT kusursuz
+görünüyor, ama hedefin görünmediği karelerin hepsinde yanlış yeri izliyor; KCF
+ise kaybı dürüstçe bildiriyor.
+""")
+    sure, vg, vy, _ = sunum_videolari.video_bilgisi(sunum_videolari.VIDEO_07)
+    video_ekle(slayt, sunum_videolari.VIDEO_07, sunum_videolari.POSTER_07, 1.6, 4.4, vg / vy,
+               f"S4_cikis_07 ({ondalik(sure)} s): solda CSRT, sağda KCF, aynı kareler. Başlangıç görüntüsü: "
+               f"kişi kadraj dışında (kare {sunum_videolari.poster_karesi_07() + 1})")
 
     # 12) VERİ SETİ ------------------------------------------------------------
     senaryo_satirlari = []
@@ -1018,6 +1140,7 @@ def main():
         sys.stdout.reconfigure(encoding="utf-8")
     degerler = degerleri_oku()
     etiketler = etiketleri_oku()
+    sunum_videolari.videolari_hazirla()  # yoksa üretir; yeniden üretmek: sunum_videolari.py --yenile
 
     sunum = Presentation()
     sunum.slide_width = Inches(SLAYT_G)
@@ -1026,9 +1149,11 @@ def main():
     ust_alt_bilgi_ekle(sunum)
     dosya_ozelliklerini_temizle(sunum)
     sunum.save(SUNUM_YOLU)
+    app_xml_duzelt(SUNUM_YOLU, len(sunum.slides), 2)
 
     sozcukler, dakika = notlarin_suresi(sunum)
-    print(f"Sunum kaydedildi: {SUNUM_YOLU} ({len(sunum.slides)} slayt)")
+    print(f"Sunum kaydedildi: {SUNUM_YOLU} ({len(sunum.slides)} slayt, "
+          f"{os.path.getsize(SUNUM_YOLU) / 1e6:.1f} MB)")
     print(f"Konuşmacı notları: {sum(sozcukler)} sözcük, slayt başına {min(sozcukler)}-{max(sozcukler)}; "
           f"tahmini süre ≈ {dakika:.1f} dakika (dakikada {KONUSMA_HIZI} sözcük)")
 

@@ -66,7 +66,8 @@ Senaryolar: S1 normal, S2 hızlı, S3 kapanma, S4 kadrajdan çıkma, S5 kamera/�
 | `gt_etiketle.py --kare 210 550` | Etiketli videoda yalnızca verilen kareleri yeniden etiketler (ENTER yeni kutu, b boş, s koru); yedek `ground_truth/yedekler/` (git'e girmez), yalnızca değişen satırlar metin düzeyinde yeniden yazılır |
 | `kendi_video_hazirla.py` | Ham telefon videosu → `videolar/`: kırpma, zaman damgasına göre sabit 30 fps, mp4v, sessiz, üzerine yazmaz; `veri_seti/kendi_cekimler.csv`'ye kaydeder |
 | `rapor_olustur.py` | docx rapor taslağı (eski; asıl rapor LaTeX) |
-| `sunum_olustur.py` | `rapor/sunum.pptx`: raporla aynı görünüm ve içerik, 26 slayt, konuşmacı notları; sayılar `degerler.tex`'ten, şekil no'ları `ana.aux`'tan (önce rapor derlenmeli) |
+| `sunum_videolari.py` | Sunuma gömülen iki demo videosu (kendi çekimler, CLI + ffmpeg H.264) → `ciktilar/sunum_videolari/`; `--yenile` |
+| `sunum_olustur.py` | `rapor/sunum.pptx`: raporla aynı görünüm ve içerik, 28 slayt, konuşmacı notları; sayılar `degerler.tex`'ten, şekil no'ları `ana.aux`'tan (önce rapor derlenmeli) |
 | `latex_tablolari.py` | `ciktilar/`'dan LaTeX raporun tüm sayılarını (`rapor/latex/uretilen/degerler.tex`), tablolarını, şekil parçalarını üretir; PNG'leri `rapor/latex/sekiller/`'e kopyalar |
 | `tests/` | pytest |
 
@@ -202,12 +203,24 @@ Senaryolar: S1 normal, S2 hızlı, S3 kapanma, S4 kadrajdan çıkma, S5 kamera/�
 - **Sayılar elle yazılmaz:** `degerleri_oku()` `degerler.tex`'i düz metne
   çevirir (0{,}677 → 0,677); notlar ve slaytlar f-string ile bu değerleri
   kullanır. Sabit kod parametreleri (KCF eşiği 0,5, CSRT 0,035) metinde.
-- 26 slayt; her slaytta "[Bölüm: ...]" etiketli Türkçe konuşmacı notu (isim
+- 28 slayt; her slaytta "[Bölüm: ...]" etiketli Türkçe konuşmacı notu (isim
   yok); betik sözcük sayısından süreyi tahmin eder (dakikada 115 sözcük →
-  ≈ 23 dk). Tarih yok; core.xml'den created/modified silinir, yazar =
-  "EEM474 P5 Proje Grubu".
+  ≈ 25 dk). Tarih yok; core.xml'den created/modified silinir, yazar =
+  "EEM474 P5 Proje Grubu". `app_xml_duzelt` docProps/app.xml'i yeniden yazar
+  (Application "sunum_olustur.py", "Geniş ekran (16:9)", doğru sayılar) ve
+  paketi zip girdisi tarihleri 1980-01-01 olacak şekilde yeniden paketler.
+- **Gömülü videolar (12–13. slayt):** `sunum_videolari.py` → main.py
+  `--gostermeden` ile S4_cikis_06 CSRT ve S4_cikis_07 CSRT/KCF (ROI = GT ilk
+  kutusu; takip sonuçları `ciktilar/deney` ile birebir aynı, doğrulandı),
+  07 için OpenCV ile yan yana birleştirme + "CSRT"/"KCF" etiket bantları,
+  ffmpeg ile H.264 high/yuv420p/30 fps/sessiz/faststart (CRF 23 ve 27;
+  10,4 s 1,8 MB ve 20,4 s 6,3 MB, 1672×520). Poster: 06 ilk kare, 07 ilk
+  boş GT karesi + 30 (kare 251, kişi kadraj dışında). Notlardaki saniyeler
+  CSV/GT'den hesaplanır (`video_zamanlari`). ffmpeg 9.0.2 WinGet ile kurulu;
+  `ffmpeg_bul()` PATH → kayıt defteri PATH → WinGet Links/Packages.
 - Kontrol: PowerPoint COM ile `Slide.Export` (salt okunur aç, kaydetme —
-  kaydetmek tarih ekler).
+  kaydetmek tarih ekler); videolar slayt gösterisinde `View.Player(id).Play()`
+  ile oynatılıp `CurrentPosition` ilerliyor mu diye sınandı.
 - Demo: `rapor/DEMO_PLANI.md`; yedek videolar `ciktilar/demo_yedek/`
   (git'e girmez; komutlar planda).
 
