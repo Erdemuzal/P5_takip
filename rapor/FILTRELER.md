@@ -832,8 +832,9 @@ tetiklenmedi.)
 3. **S4_cikis_06'da filtrelerin etkisi küçük:** CSRT −0.017 ile +0.012 arası;
    KCF'de clahe −0.04, diğerleri 0.
 4. **Hız:** iki video yüksek çözünürlüklü ve hedef çok büyük (≈ 190×420 piksel).
-   Bu videolarda **KCF, CSRT'den hızlı değil** (filtresiz 13-16 kare/s'ye
-   karşı 11-25 kare/s). KCF'nin arama bölgesi hedef boyutuyla büyüyor (A.8:
+   Bu videolarda **KCF'nin hız üstünlüğü kayboluyor**: S4_cikis_06'da KCF
+   CSRT'den yavaş (16'ya karşı 25 kare/s), S4_cikis_07'de yalnızca biraz
+   hızlı (13'e karşı 11 kare/s); iki videonun ortalamasında KCF daha yavaş. KCF'nin arama bölgesi hedef boyutuyla büyüyor (A.8:
    alan 6400 pikseli aşınca kare yarıya küçültülse de bölge hâlâ büyük);
    CSRT ise bölgeyi sabit bir şablon boyutuna (200) ölçekliyor.
 

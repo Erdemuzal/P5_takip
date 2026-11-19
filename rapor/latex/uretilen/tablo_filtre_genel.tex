@@ -1,0 +1,27 @@
+% Bu dosya latex_tablolari.py tarafından üretilir; elle değiştirmeyin.
+\begin{table*}[!tp]
+\centering
+\footnotesize
+\caption{\MakeUppercase{Ön işleme filtresi deneyi: 27 videonun ortalaması (Kalman kapalı). İyi/kötü: IoU farkı $>+0{,}02$ / $<-0{,}02$ olan video sayısı; OK-IoU: yalnızca takibin başarılı olduğu karelerde IoU; ms: filtrenin kare başına süresi (videonun kendi çözünürlüğünde)}}
+\label{tab:filtregenel}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llrrrrrrrrrr}
+\toprule
+Tracker & Filtre & IoU & Fark & İyi/Kötü & OK-IoU & Başarı & Kayıp\% & Kayma\% & Yanlış & kare/s & ms \\
+\midrule
+CSRT & Yok & 0{,}677 & -- & -- & 0{,}780 & 0{,}783 & 15{,}2 & 2{,}21 & 0{,}78 & 56{,}8 & 0{,}00 \\
+ & Gauss & 0{,}665 & $-$0{,}012 & 3 / 10 & 0{,}763 & 0{,}775 & 13{,}7 & 2{,}45 & 0{,}78 & 58{,}0 & 0{,}21 \\
+ & Medyan & 0{,}676 & $-$0{,}001 & 4 / 9 & 0{,}770 & 0{,}795 & 14{,}5 & 1{,}25 & 0{,}41 & 52{,}7 & 1{,}61 \\
+ & Bilateral & 0{,}664 & $-$0{,}013 & 3 / 8 & 0{,}766 & 0{,}764 & 15{,}2 & 1{,}95 & 0{,}78 & 35{,}5 & 12{,}09 \\
+ & Keskinleştirme & 0{,}664 & $-$0{,}013 & 2 / 10 & 0{,}772 & 0{,}782 & 16{,}1 & 1{,}18 & 0{,}37 & 46{,}6 & 4{,}59 \\
+ & CLAHE & 0{,}695 & $+$0{,}017 & 4 / 5 & 0{,}779 & 0{,}808 & 11{,}8 & 3{,}31 & 0{,}78 & 50{,}1 & 1{,}73 \\
+\midrule
+KCF & Yok & 0{,}374 & -- & -- & 0{,}805 & 0{,}445 & 57{,}4 & 0{,}09 & 0{,}00 & 448{,}7 & 0{,}00 \\
+ & Gauss & 0{,}364 & $-$0{,}010 & 0 / 2 & 0{,}806 & 0{,}433 & 58{,}8 & 0{,}09 & 0{,}00 & 378{,}0 & 0{,}21 \\
+ & Medyan & 0{,}367 & $-$0{,}006 & 2 / 2 & 0{,}803 & 0{,}434 & 58{,}2 & 0{,}09 & 0{,}00 & 236{,}1 & 1{,}61 \\
+ & Bilateral & 0{,}366 & $-$0{,}007 & 0 / 1 & 0{,}805 & 0{,}435 & 58{,}5 & 0{,}09 & 0{,}00 & 81{,}4 & 12{,}06 \\
+ & Keskinleştirme & 0{,}378 & $+$0{,}004 & 2 / 0 & 0{,}798 & 0{,}448 & 56{,}7 & 0{,}09 & 0{,}00 & 181{,}6 & 4{,}62 \\
+ & CLAHE & 0{,}383 & $+$0{,}009 & 1 / 2 & 0{,}798 & 0{,}451 & 56{,}4 & 0{,}09 & 0{,}00 & 223{,}2 & 1{,}68 \\
+\bottomrule
+\end{tabular}
+\end{table*}

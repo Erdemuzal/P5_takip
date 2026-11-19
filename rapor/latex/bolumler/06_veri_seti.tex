@@ -1,0 +1,74 @@
+% 06_veri_seti.tex - Deney düzeneği ve veri seti
+
+\bolum{Deney Düzeneği ve Veri Seti}
+\label{sec:veri}
+
+Veri seti beş senaryoyu kapsayan \deger{veri/toplam} videodan oluşur
+(Tablo~\ref{tab:veridagilimi}; ayrıntılı liste Ek'te,
+Tablo~\ref{tab:ekveri}): normal hareket (S1), hızlı hareket (S2), kısa
+süreli kapanma (S3), kadrajdan çıkıp geri girme (S4), kamera hareketi veya
+düşük ışık (S5). Toplam \deger{veri/karetoplam} kare ve
+\deger{veri/gtkare} GT satırı bulunur; bunların \deger{veri/gtbos} tanesi
+hedefin görünmediği boş satırlardır.
+
+\input{uretilen/tablo_veri_dagilimi}
+
+\subsection{Sentetik videolar}
+Her senaryo için iki sentetik video üretilmiştir
+($\deger{param/sentetikcoz}$, \deger{param/sentetikkare} kare). Dokulu bir
+arka plan üzerinde $\deger{param/sentetiknesne}$ boyutlu dokulu bir nesne
+hareket eder; S3'te önünden bir engel geçer, S4'te kadrajdan çıkıp döner,
+S5'te arka plan kayar (kamera hareketi) veya ışık azalır ve Gauss gürültüsü
+eklenir. Nesnenin konumu betik tarafından belirlendiği için GT her karede
+kesin olarak bilinir; nesne tamamen kadraj dışındaysa ya da engel tarafından
+neredeyse tamamen kapatılmışsa GT boş bırakılır.
+
+\subsection{OTB dizileri}
+OTB-100 \cite{wu2015otb} veri setinden, her senaryo için üç dizi, dizilerin
+nitelik etiketlerine göre seçilmiştir: S1 için az zorluk etiketli diziler,
+S2 için hızlı hareket (FM), S3 için kapanma (OCC), S4 için kadraj dışına
+çıkma (OV), S5 için aydınlatma değişimi (IV) ve hareket bulanıklığı (MB)
+etiketli diziler. Resmî sayfa erişilemez olduğundan dizilerin özgün zip
+dosyaları resmî sayfanın Internet Archive kopyasından \cite{otbarsiv}
+indirilmiştir. OTB dizileri resim dosyalarıdır ve fps bilgisi içermez;
+videoya \deger{param/otbfps}~fps kabul edilerek çevrilmiştir. GT kutuları
+kadraja kırpılmış, tamamen kadraj dışındaki kutular boş bırakılmıştır.
+
+\subsection{Kendi çekimlerimiz}
+Telefonla çekilen iki S4 videosu kullanılmıştır (toplam
+\deger{veri/kendisure}~s). Ham videolar değiştirilmeden saklanmış;
+\texttt{kendi\_video\_hazirla.py} ile hazırlanmıştır: (i) hedefin ilk karede
+tamamen görünmesi için baştaki boş kısım kırpılmıştır; (ii) videolar sabit
+30~fps'ye çevrilmiştir. 60~fps ve değişken kare hızlı kaynakta kareler
+numaraya göre değil, \emph{zaman damgasına göre} seçilmiştir: çıktıdaki $n$.
+karenin hedef zamanı $t_0 + n\cdot(1000/30)$~ms'dir ve bu zamana en yakın
+kaynak kare yazılır. Böylece zamanlama ve hız ölçümü bozulmaz. Özgün
+çözünürlük korunmuş, ses atılmıştır. Betik, iki videoyu bayt bayt aynı
+yeniden üretebilmektedir.
+
+GT, \texttt{gt\_etiketle.py} aracıyla her 10 karede bir elle çizilmiştir.
+Etiketlerin tümü kutularıyla birlikte görsel olarak gözden geçirilmiş ve
+kenar bölgelerinin tam çözünürlükte incelenmesi sonucunda 3 etiket
+düzeltilmiştir (bir kutu duvarı da kapsadığı için daraltılmış, iki boş
+etikete hedefin görünen parçası için kutu verilmiştir). Düzeltmeler eski
+ve yeni değerleriyle \texttt{ground\_truth/DUZELTMELER.md} dosyasında
+kayıtlıdır.
+
+\kendin{Kendi videolarınızı nerede, hangi telefonla ve nasıl çektiğinizi
+(kadraj, kişinin kadrajdan çıkış biçimi) kısaca anlatın.}
+
+\subsection{Deney protokolü}
+Ana deneyde her video dört yöntemle çalıştırılmıştır: CSRT, CSRT+Kalman,
+KCF, KCF+Kalman (\deger{veri/kosuana} koşu). Başlangıç kutusu GT'deki ilk
+dolu kareden alınır; izleyici video boyunca yeniden başlatılmaz (Kalman
+seçeneğindeki yeniden tespit dışında). İşlem hızı yalnızca filtre ve takip
+adımlarının süresinden hesaplanır; çizim ve dosya yazma dahil değildir.
+Ek deneyler: KCF kayıp eşiği deneyi (\deger{veri/kosuesik} koşu), ön işleme
+filtresi deneyi (\deger{veri/kosufiltre} koşu) ve parametre taraması
+(\deger{veri/kosutarama} koşu). Yeni videolar eklenirken önceki koşular
+tekrarlanmamış, metrikler kayıtlı takip CSV'lerinden yeniden
+hesaplanmıştır. Yazılım: Python, OpenCV (\texttt{opencv-contrib-python}
+5.0).
+
+\kendin{Deneylerin çalıştırıldığı bilgisayarın işlemcisini, belleğini ve
+işletim sistemini yazın.}

@@ -286,6 +286,49 @@ python sunum_olustur.py     # rapor/sunum.pptx
 Taslaklarda `[BURAYI KENDİ CÜMLELERİNLE YAZ]` ve `[DOĞRULA]` işaretli yerler
 elle tamamlanmalıdır. Canlı gösterim adımları: [rapor/DEMO_PLANI.md](rapor/DEMO_PLANI.md)
 
+### LaTeX teknik rapor (IEEE biçimi)
+
+Asıl teknik rapor `rapor/latex/` klasöründedir (IEEEtran, iki sütun, Türkçe).
+Derlenmiş hali: `rapor/teknik_rapor.pdf`.
+
+| Yol | İçerik |
+|---|---|
+| `rapor/latex/ana.tex` | Ana dosya: paket ayarları, başlık, yazarlar, bölümlerin sırası |
+| `rapor/latex/bolumler/*.tex` | Elle yazılan bölümler (buradan düzenleyin) |
+| `rapor/latex/uretilen/*.tex` | `latex_tablolari.py` tarafından üretilir: tüm sayılar (`degerler.tex`), tablolar, şekil parçaları. **Elle düzenlemeyin**, her derlemede yeniden yazılır |
+| `rapor/latex/sekiller/` | Grafikler (`ciktilar/`'dan kopyalanır) |
+| `rapor/latex/kaynaklar.bib` | Kaynakça (BibTeX, IEEEtran.bst) |
+| `rapor/latex/derle.ps1` | Derleme betiği |
+
+**Yerelde derleme** (MiKTeX gerekli: `pdflatex` ve `bibtex` PATH'te olmalı):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File rapor\latex\derle.ps1
+```
+
+Betik sırasıyla `latex_tablolari.py` → pdflatex → bibtex → pdflatex ×2
+çalıştırır, PDF'i `rapor/teknik_rapor.pdf` olarak kopyalar ve sonunda sayfa
+sayısını, `\kendin` / `\dogrula` işaret sayılarını, tanımsız başvuruları ve
+taşan kutuları yazar. Deney çıktıları (`ciktilar/`) yoksa tabloları yeniden
+üretmeden derlemek için `-TablolariAtla` ekleyin.
+
+Bölümlerde deney sayıları elle yazılmaz; `\deger{ana/CSRT/iou}` gibi
+anahtarlar kullanılır (anahtarlar `uretilen/degerler.tex`'te). Tanımsız
+anahtar PDF'te kırmızı `??anahtar??` olarak görünür. Kırmızı
+`\kendin{...}` ("BURAYI KENDİ CÜMLELERİNLE YAZ") ve `\dogrula{...}` işaretleri
+elle tamamlanıp silinmelidir. Bölüm başlıkları için `\section` yerine `\bolum`
+kullanın (Türkçe büyük İ harfi için).
+
+**Overleaf'te düzenleme:**
+
+1. `rapor/latex/` klasörünü (içindeki `uretilen/` ve `sekiller/` dahil) zip'leyin.
+2. Overleaf → *New Project* → *Upload Project* ile zip'i yükleyin.
+3. *Menu* → *Main document* olarak `ana.tex`'i seçin; derleyici pdfLaTeX.
+
+Overleaf'te yalnızca `bolumler/`, `ana.tex` ve `kaynaklar.bib` düzenlenmelidir;
+deneyler yeniden çalıştırılırsa `uretilen/` klasörü yerelde yeniden üretilip
+Overleaf'e tekrar yüklenmelidir.
+
 ## Testler
 
 ```powershell

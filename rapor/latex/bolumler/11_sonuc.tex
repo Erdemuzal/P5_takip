@@ -1,0 +1,40 @@
+% 11_sonuc.tex - Sonuç ve gelecek çalışmalar
+
+\bolum{Sonuç ve Gelecek Çalışmalar}
+\label{sec:sonuc}
+
+Bu çalışmada OpenCV'nin CSRT ve KCF izleyicilerini ortak bir arayüzde
+kullanan, rota, piksel hızı ve takip kaybı bilgilerini kaydeden, isteğe
+bağlı Kalman tahmini ve yeniden tespit içeren bir takip modülü
+geliştirilmiş ve beş senaryoda \deger{veri/toplam} video üzerinde
+ground-truth ile doğrulanmıştır. Başlıca bulgular şunlardır:
+\begin{itemize}
+  \item Doğrulukta CSRT, KCF'den belirgin biçimde üstündür (IoU
+  \deger{ana/CSRT/iou} ve \deger{ana/KCF/iou}); KCF ortalamada yaklaşık
+  \deger{ana/hizorani} kat hızlıdır, ancak büyük hedefli yüksek çözünürlüklü
+  videolarda bu üstünlük kaybolur.
+  \item KCF'nin düşük başarımının ana nedeni varsayılan kayıp eşiğidir;
+  eşik, kayıp bildirme ile yanlış yeri takip etme arasında bir ödünleşim
+  kurar.
+  \item Kalman ve yeniden tespit track-loss'u azaltır ve ortalama IoU'yu
+  artırır, ancak bazı videolarda izleyiciyi yanlış yere kilitleyerek sessiz
+  başarısızlıklar üretir.
+  \item Hiçbir ön işleme filtresi tutarlı bir iyileşme sağlamamıştır;
+  alçak geçiren filtreler ve keskinleştirme CSRT'nin konumlandırma
+  isabetini düşürmüştür. Bu, CSRT'nin yüksek frekansa duyarlı HOG
+  özniteliklerine dayanmasıyla tutarlıdır. Ana deneyde ön işleme
+  kullanılmamıştır.
+  \item Track-loss tek başına yanıltıcıdır; kayma ve yanlış takip
+  metrikleriyle birlikte okunmalıdır. Kendi çekimimizde CSRT, kadraj
+  dışındaki hedefi ``takip etmeye'' devam etmiştir.
+\end{itemize}
+
+Gelecek çalışmalar için şunlar önerilmektedir: kamera kalibrasyonu veya
+bilinen bir referans uzunlukla hızın gerçek birime çevrilmesi; CSRT için
+yanıt tepesinin yanı sıra PSR gibi daha güvenilir bir kayıp ölçütünün
+eklenmesi; derin öğrenme tabanlı bir tespit modeliyle otomatik başlatma ve
+yeniden tespit; çoklu hedef takibi; tüm senaryolarda kendi çekimlerle daha
+büyük bir veri seti.
+
+\kendin{Projeden ne öğrendiğinizi ve ekip olarak ana sonucunuzu iki-üç
+cümleyle yazın.}

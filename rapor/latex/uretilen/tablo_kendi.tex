@@ -1,0 +1,25 @@
+% Bu dosya latex_tablolari.py tarafından üretilir; elle değiştirmeyin.
+\begin{table}[!tp]
+\centering
+\footnotesize
+\caption{\MakeUppercase{Kendi çekimlerimizde (S4) ana deney sonuçları}}
+\label{tab:kendi}
+\setlength{\tabcolsep}{4pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llrrrrrr}
+\toprule
+Video & Yöntem & IoU & Başarı & Kayıp\% & Kayma\% & Yanlış & kare/s \\
+\midrule
+S4\_cikis\_06 & CSRT & 0{,}417 & 0{,}433 & 32{,}3 & 6{,}7 & 0 & 25{,}1 \\
+ & CSRT+Kalman & 0{,}417 & 0{,}433 & 32{,}3 & 6{,}7 & 0 & 25{,}1 \\
+ & KCF & 0{,}301 & 0{,}433 & 60{,}4 & 0{,}0 & 0 & 15{,}9 \\
+ & KCF+Kalman & 0{,}301 & 0{,}433 & 60{,}4 & 0{,}0 & 0 & 14{,}6 \\
+\midrule
+S4\_cikis\_07 & CSRT & 0{,}306 & 0{,}268 & 0{,}0 & 43{,}9 & 21 & 10{,}7 \\
+ & CSRT+Kalman & 0{,}306 & 0{,}268 & 0{,}0 & 43{,}9 & 21 & 11{,}3 \\
+ & KCF & 0{,}328 & 0{,}439 & 66{,}8 & 2{,}4 & 0 & 13{,}1 \\
+ & KCF+Kalman & 0{,}328 & 0{,}439 & 66{,}8 & 2{,}4 & 0 & 12{,}7 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}

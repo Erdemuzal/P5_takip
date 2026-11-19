@@ -1,0 +1,316 @@
+% 05_filtreler.tex - Filtreler (raporun ana bölümü)
+
+\bolum{Filtreler}
+\label{sec:filtreler}
+
+Bu bölüm iki kısımdan oluşur. Kısım~A, kareler izleyiciye ham olarak
+verilse bile sistemin \emph{içinde} bulunan ve sonucu belirleyen
+filtreleme işlemlerini açıklar. Kısım~B, karelere izleyiciden önce
+uygulanabilen beş ön işleme filtresini ve etkilerinin ölçümünü sunar.
+
+\textbf{Önemli not:} Ana deneyde (Bölüm~\ref{sec:sonuclar},
+\deger{veri/kosuana} koşu) \textbf{hiçbir ön işleme filtresi
+uygulanmamıştır}; kareler doğrudan izleyiciye verilmiştir. Ön işleme
+filtrelerinin etkisi yalnızca ayrı bir filtre deneyinde ve parametre
+taramasında ölçülmüştür.
+
+OpenCV'ye özgü ayrıntılar \texttt{opencv\_contrib} deposunun izleme
+modülü kaynak kodundan \cite{opencvcontrib} okunmuş; kurulu paketin
+(\texttt{opencv-contrib-python} 5.0) varsayılan parametrelerinin kaynak
+koddakilerle aynı olduğu Python'dan doğrulanmıştır.
+
+% -------------------------------------------------------------------------
+\subsection{Kısım A: Sistemin içindeki filtreler}
+\label{sec:filtrelerA}
+
+\subsubsection{Öznitelik dönüşümleri}
+İzleyiciler ham BGR değerleriyle değil, onlardan türetilen özniteliklerle
+çalışır. OpenCV KCF gri tonu doğrudan, Color Names'i ise PCA ile iki
+boyuta sıkıştırarak kullanır; HOG kullanmaz. CSRT HOG, Color Names ve gri
+tonu birlikte kullanır; segmentasyon için kareyi ayrıca HSV uzayına çevirir.
+Bu ayrım, ön işleme filtrelerinin iki izleyiciyi neden farklı etkilediğini
+açıklamakta kilit rol oynar. Veri setimizdeki bazı OTB dizilerinin gri
+tonlu olup mp4'e üç kanal olarak yazıldığına dikkat edilmelidir: bu
+videolarda Color Names birbirinin aynı üç kanaldan hesaplanır ve renk
+bilgisi taşımaz.
+
+\subsubsection{Kosinüs (Hann) penceresi}
+Öznitelik parçası, kenarlara doğru sıfıra inen bir pencereyle piksel piksel
+çarpılır:
+\begin{equation}
+w(i,j) = \tfrac{1}{4}\left(1-\cos\tfrac{2\pi i}{H-1}\right)\left(1-\cos\tfrac{2\pi j}{W-1}\right).
+\end{equation}
+KCF bunu \texttt{createHanningWindow} ile, CSRT ise varsayılan
+\texttt{window\_function = "hann"} ile uygular. \textbf{Neden:} ayrık
+Fourier dönüşümü görüntünün periyodik olduğunu, yani sağ kenarın sol kenara
+bitiştiğini varsayar. Gerçek bir parçada karşılıklı kenarlar birbirini
+tutmadığı için bu süreksizlik spektrumda yapay yüksek frekanslar
+(\emph{spektral sızıntı}) üretir ve filtre bu yapay kenarlara kilitlenebilir.
+Hann penceresi kenarları yumuşakça sıfıra indirerek süreksizliği giderir ve
+filtrenin dikkatini parçanın merkezine toplar. Uzamsal alanda bir çarpma
+olduğundan, frekans uzayında spektrumun pencerenin spektrumuyla
+evrişimine karşılık gelir. Şekil~\ref{fig:gaussornek}'daki spektrumlarda
+eksenler boyunca görülen parlak ``artı'' deseni, pencere uygulanmadan
+alınan FFT'de oluşan bu sızıntının doğrudan görüntüsüdür.
+
+\subsubsection{Gauss biçimli hedef}
+Filtre eğitilirken istenen yanıt, merkezde 1 olan ve dışa doğru Gauss
+biçiminde azalan bir haritadır:
+$y(i,j) = \exp\!\left(-\frac{(i-i_0)^2+(j-j_0)^2}{2\sigma_y^2}\right)$.
+OpenCV KCF'de $\sigma_y = \sqrt{wh}/16$, CSRT'de $\sigma_y=1$ (öznitelik
+ızgarasında) alınır. Tek pikselde 1 olan keskin bir hedef yerine yumuşak bir
+tepe kullanmak, birkaç piksel kaymış konumlar için de yüksek yanıt istemek
+demektir; bu, eğitimi kararlı hale getirir. Frekans uzayında Gauss hedef de
+bir alçak geçiren biçime sahiptir.
+
+\subsubsection{Fourier uzayında korelasyon}
+Evrişim teoremi gereği uzamsal korelasyon, Fourier uzayında
+$\mathbf{f}\star\mathbf{h} \leftrightarrow \hat{\mathbf{f}}\odot\hat{\mathbf{h}}^{*}$
+çarpımına dönüşür. Her iki izleyici de yanıt haritasını \texttt{dft},
+\texttt{mulSpectrums} (eşlenikli) ve ters dönüşümle hesaplar. $N$ piksellik
+bir parça için doğrudan korelasyon $O(N^2)$, FFT ile $O(N\log N)$ işlem
+gerektirir; KCF'nin yüksek hızının temel nedeni budur. Bu yöntem dairesel
+varsayımı beraberinde getirdiği için Hann penceresi zorunludur.
+
+\subsubsection{KCF'nin Gauss çekirdeği}
+\eqref{eq:kcfkernel} eşitliğindeki çekirdek bir \emph{görüntü
+bulanıklaştırma} filtresi değildir; öznitelik vektörleri arasındaki
+uzaklığı benzerliğe çeviren bir fonksiyondur. Çekirdek hilesi sayesinde
+filtre doğrusal olmayan bir benzerlikle çalışır, döngüsel yapı korunduğu
+için çözüm yine kapalı biçimdedir. Kısım~B'deki Gauss filtresiyle
+karıştırılmamalıdır.
+
+\subsubsection{HOG gradyanları: türev (yüksek geçiren) filtreleri}
+CSRT'nin HOG özniteliği türevleri merkezi farkla alır:
+$d_x = I(x+1,y) - I(x-1,y)$, $d_y = I(x,y+1) - I(x,y-1)$; yani
+$[-1,\,0,\,1]$ çekirdeğiyle evrişim. Üç renk kanalında hesaplanır, gradyan
+büyüklüğü en yüksek kanal seçilir ve yön 18 yönden birine yuvarlanır
+\cite{dalal2005hog,felzenszwalb2010dpm}. Bu çekirdeğin frekans yanıtı
+$|H(f)| = 2|\sin 2\pi f|$'dir: $f=0$'da sıfırdır, yani sabit bölgeleri
+bastırır, kenar ve dokuyu vurgular (aslında Nyquist'te de sıfır olduğu için
+bant geçiren). Bu nedenle Kısım~B'deki alçak geçiren filtreler HOG
+gradyanlarını zayıflatır, keskinleştirme güçlendirir. OpenCV KCF HOG
+kullanmadığı için bu etkiden doğrudan etkilenmez.
+
+\subsubsection{CSRT'nin uzamsal güvenilirlik haritası}
+Bölüm~\ref{sec:yontem}'de tanımlanan maske, renk histogramlarından elde
+edilen olasılık haritasının Gauss ağırlıklı bir komşuluk düzenlemesinden
+(bir tür uzamsal yumuşatma) geçirilip eşiklenmesi ve $3\times3$ elips yapı
+elemanıyla genişletilmesiyle oluşur; ardından filtre maske dışında sıfıra
+zorlanır. Dikdörtgen kutunun içindeki arka plan pikselleri böylece
+öğrenmeden dışlanır. CLAHE ve bilateral gibi renk dağılımını değiştiren ön
+işleme filtreleri bu maskeyi de dolaylı olarak değiştirir.
+
+\subsubsection{Yeniden boyutlandırma ve ara değerleme}
+Arayüzde kare tuvale sığdırılırken \texttt{INTER\_AREA} ile küçültülür;
+bu yalnızca gösterim içindir. OpenCV KCF büyük hedeflerde tüm kareyi
+\texttt{INTER\_LINEAR\_EXACT} ile yarıya küçültür; CSRT arama parçasını
+\texttt{INTER\_CUBIC} ile sabit şablon boyutuna ölçekler. Küçültme bir
+alçak geçiren işlemdir: yeni ızgaranın Nyquist frekansının üzerindeki
+ayrıntı ya yok olur ya da örtüşme yapar.
+
+\subsubsection{Normalize çapraz korelasyon ile şablon eşleştirme}
+\label{sec:ncc}
+Yeniden tespitte şablon $T$, gri tonlamada \texttt{TM\_CCOEFF\_NORMED} ile
+aranır \cite{lewis1995ncc}:
+\begin{equation}
+R(x,y) = \frac{\sum_{x',y'} T'(x',y')\, I'(x+x',y+y')}{\sqrt{\sum T'(x',y')^2 \sum I'(x+x',y+y')^2}},
+\end{equation}
+burada $T'$ ve $I'$ ortalaması çıkarılmış şablon ve penceredir. Bu, şablonun
+kendisiyle yapılan bir korelasyon filtresidir (eşleşmiş filtre). Ortalamanın
+çıkarılması parlaklık kaymasını, normalizasyon kontrast değişimini yok eder;
+skor $[-1,1]$ aralığındadır. Ölçek ve dönme değişimine dayanıklı değildir.
+
+\subsubsection{Kalman filtresi: zamansal bir durum filtresi}
+Kalman filtresi bir \emph{görüntü} filtresi değildir; piksellere dokunmaz.
+Zaman içinde gelen gürültülü ölçümlerden (merkez) sistemin durumunu
+kestiren özyinelemeli bir durum kestiricisidir. Ölçüm dizisini zaman
+ekseninde uyarlamalı biçimde yumuşattığı için zamansal bir alçak geçiren
+davranış gösterir, ancak uzamsal bir filtre olarak yorumlanmamalıdır.
+
+% -------------------------------------------------------------------------
+\subsection{Kısım B: Ön işleme filtreleri}
+\label{sec:filtrelerB}
+
+Beş filtre (Tablo~\ref{tab:filtreparam}) \texttt{on\_isleme} modülünde
+tanımlanmıştır; varsayılan \emph{yok}'tur. Filtre deneyinde GT'si olan
+\deger{veri/toplam} video, altı filtre seçeneği (yok dahil) ve iki izleyiciyle
+Kalman kapalı olarak çalıştırılmıştır (\deger{veri/kosufiltre} koşu). Kalman
+kapalı tutulmuştur, çünkü yeniden tespit filtrenin etkisini maskeleyebilir.
+Başlangıç kutusu ve metrikler ana deneyle aynıdır; \emph{yok} satırları ana
+deneydeki Kalman'sız sonuçlarla birebir aynıdır. Filtrenin kendi süresi hem
+takip sırasında hem de sabit $640\times480$ bir karede ayrıca ölçülmüştür.
+
+\input{uretilen/tablo_filtre_param}
+
+\subsubsection{Gauss bulanıklaştırma (alçak geçiren)}
+Kare, $\deger{param/gausscekirdek}$ boyutlu ve $\sigma=\deger{param/gausssigma}$
+olan ayrılabilir bir Gauss çekirdeğiyle evrişilir:
+$G(x,y)=g(x)\,g(y)$, $g(x)\propto e^{-x^2/2\sigma^2}$, çekirdek toplamı 1.
+Doğrusal bir \textbf{alçak geçiren} filtredir; frekans yanıtı da Gauss
+biçimlidir: $f=0$'da 1'dir ve Nyquist frekansına (0,5~devir/piksel) doğru
+neredeyse sıfıra iner (Şekil~\ref{fig:cekirdek}). \textbf{Neden denendi:}
+sensör gürültüsünü ve sıkıştırma kırıntılarını bastırıp daha kararlı bir
+korelasyon tepesi elde etmek. \textbf{Beklenti:} gürültülü S5 videolarında
+yardım; hedefin ince doku bilgisini, özellikle CSRT'nin HOG gradyanlarını
+azalttığı için diğer senaryolarda zarar.
+
+\textbf{Ölçülen:} CSRT'de ortalama IoU farkı \deger{filtre/CSRT/gauss/fark};
+\deger{filtre/CSRT/gauss/kotulesen} videoda kötüleşti,
+\deger{filtre/CSRT/gauss/iyilesen} videoda iyileşti. Yalnızca takibin
+başarılı olduğu karelerdeki IoU \deger{filtre/CSRT/yok/okiou} değerinden
+\deger{filtre/CSRT/gauss/okiou} değerine düştü; yani düşüş büyük ölçüde
+kutunun daha az isabetli yerleşmesinden kaynaklandı. KCF'de fark
+\deger{filtre/KCF/gauss/fark}; videoların büyük kısmında IoU değişmedi,
+yalnızca BlurBody'de (S5\_kamera\_05)
+\deger{fvideo/S5kamera05/KCF/gauss/fark} düşüş görüldü. Gürültülü sentetik
+S5 videosunda (S5\_kamera\_02) belirgin bir değişim olmadı
+(\deger{fvideo/S5kamera02/CSRT/gauss/fark}), çünkü iki izleyici de
+filtresiz halde tavana yakındır.
+
+\input{uretilen/sekil_cekirdekler}
+
+\subsubsection{Medyan filtresi}
+Her kanalda her pikselin değeri $\deger{param/medyanpencere}\times\deger{param/medyanpencere}$
+komşuluğundaki değerlerin ortancasıyla değiştirilir:
+$I'(p)=\mathrm{medyan}\{I(q): q\in N(p)\}$. \textbf{Doğrusal olmayan},
+alçak geçiren davranışlı bir filtredir; evrişim olmadığı için sabit bir
+frekans yanıtı yoktur. Tek tük aşırı değerleri (dürtü gürültüsü) tamamen
+siler, basamak kenarlarını Gauss'tan iyi korur, ama ince çizgi ve köşeleri
+yuvarlar. \textbf{Ölçülen:} CSRT farkı \deger{filtre/CSRT/medyan/fark}
+(\deger{filtre/CSRT/medyan/kotulesen} video kötüleşti,
+\deger{filtre/CSRT/medyan/iyilesen} video iyileşti), KCF farkı
+\deger{filtre/KCF/medyan/fark}. En büyük iyileşme S1\_normal\_05'te
+(Twinnings) görüldü (\deger{fvideo/S1normal05/CSRT/medyan/fark}): medyan
+filtresiyle CSRT filtresiz koşudaki kaybı yaşamadı. Karanlık CarDark'ta ise
+\deger{fvideo/S5kamera03/CSRT/medyan/fark} düşüş oldu. Veri setimizde
+gerçek dürtü gürültüsü bulunmadığından medyanın asıl güçlü olduğu durum
+temsil edilmemektedir.
+
+\subsubsection{Bilateral filtre (kenar koruyan)}
+\begin{equation}
+I'(p)=\frac{1}{W_p}\sum_{q} G_s(\lVert p-q\rVert)\, G_r(\lVert I(p)-I(q)\rVert_1)\, I(q),
+\end{equation}
+$G_s$, $G_r$ Gauss ağırlıklarıdır ($\sigma_s=\deger{param/bilateraluzay}$,
+$\sigma_r=\deger{param/bilateralrenk}$, $d=\deger{param/bilateralcap}$)
+\cite{tomasi1998bilateral}. OpenCV kaynak kodu incelendiğinde komşuluğun
+yarıçapı $d/2$ olan bir \emph{daire} olduğu ve renkli görüntüde renk
+uzaklığının üç kanaldaki mutlak farkların toplamı (L1) olarak alındığı
+görülmüştür. $\sigma_s$ komşuluk yarıçapına göre çok büyük olduğundan
+uzamsal ağırlık neredeyse sabittir; filtreyi asıl belirleyen renk
+terimidir. Düz bölgelerde alçak geçiren gibi davranır, kenarlarda
+yumuşatma yapmaz (Şekil~\ref{fig:spektrum}: normal ve karanlık karelerde oran
+$\approx1$, gürültülü karede yüksek frekanslar bastırılıyor).
+\textbf{Ölçülen:} CSRT farkı \deger{filtre/CSRT/bilateral/fark}, KCF farkı
+\deger{filtre/KCF/bilateral/fark}. En pahalı filtredir:
+$640\times480$ karede \deger{sure640/bilateral}~ms; CSRT'nin hızı
+\deger{filtre/CSRT/yok/fps} kare/s'den \deger{filtre/CSRT/bilateral/fps}
+kare/s'ye, KCF'ninki \deger{filtre/KCF/yok/fps} kare/s'den
+\deger{filtre/KCF/bilateral/fps} kare/s'ye düştü. Hedef içindeki düşük
+kontrastlı doku renk eşiğinin altında kaldığı için yumuşatılmış ve CSRT'nin
+ayırt edici bilgisi azalmıştır.
+
+\input{uretilen/sekil_spektrum_orani}
+
+\subsubsection{Keskinleştirme (unsharp mask, yüksek frekans vurgusu)}
+\begin{equation}
+I' = I + k\,(I - G * I) = \big((1+k)\,\delta - k\,G\big) * I, \quad k=\deger{param/keskink},
+\end{equation}
+$G$ yukarıdaki Gauss çekirdeğidir; $I-G*I$ görüntünün yüksek frekanslı
+kısmıdır. Frekans yanıtı $H(f) = 1 + k\,(1-G(f))$: $f=0$'da 1 (ortalama
+parlaklık korunur), Nyquist'te yaklaşık $1+k$ (Şekil~\ref{fig:cekirdek}).
+\textbf{Neden denendi:} hareket bulanıklığı ve düşük çözünürlükte
+kenarları belirginleştirip HOG gradyanlarını güçlendirmek.
+\textbf{Ölçülen:} CSRT farkı \deger{filtre/CSRT/keskinlestirme/fark}
+(\deger{filtre/CSRT/keskinlestirme/kotulesen} video kötüleşti), KCF farkı
+\deger{filtre/KCF/keskinlestirme/fark}. Bulanık videolarda (S2) CSRT için
+\deger{filtresenaryo/CSRT/keskinlestirme/S2/fark} oldu; beklenen fayda
+görülmedi. Unsharp mask yalnızca hedef kenarlarını değil, sıkıştırma
+kırıntılarını ve gürültüyü de yaklaşık iki kat güçlendirir
+(Şekil~\ref{fig:keskinornek}); CSRT bu yapay yüksek frekanslara da öğrenir.
+Hareket bulanıklığı bir alçak geçiren bozulmadır; neredeyse sıfıra inmiş
+frekansları keskinleştirme geri getiremez.
+
+\input{uretilen/sekil_gauss_ornekler}
+\input{uretilen/sekil_keskin_ornekler}
+
+\subsubsection{CLAHE (yerel kontrast iyileştirme)}
+Kare LAB uzayına çevrilir ve yalnızca L kanalına CLAHE uygulanır
+\cite{zuiderveld1994clahe}: L kanalı $\deger{param/claheizgara}$ bölgeye
+ayrılır; her bölgenin histogramı kırpma sınırıyla (clip $=\deger{param/claheclip}$)
+kırpılır, taşan kısım bölmelere dağıtılır; kırpılmış histogramın birikimli
+dağılımı bölgenin dönüşüm eğrisi olur ve bölge sınırlarında çift doğrusal
+ara değerleme yapılır. Renk kanalları değişmez. Klasik anlamda alçak ya da
+yüksek geçiren bir filtre değil, \textbf{doğrusal olmayan yerel bir nokta
+işlemidir}; ancak yerel kontrastı artırdığı için gürültüyü de güçlendirir
+(Şekil~\ref{fig:spektrum}). \textbf{Neden denendi:} düşük ışıklı
+videolarda hedefin görünür ayrıntısını artırmak (Şekil~\ref{fig:tumkaranlik}).
+
+\textbf{Ölçülen:} her iki izleyicide ortalaması pozitif olan tek filtredir:
+CSRT \deger{filtre/CSRT/clahe/fark}, KCF \deger{filtre/KCF/clahe/fark}.
+Ancak ortalama birkaç videodan gelmektedir. CSRT'de S4\_cikis\_03'te (Suv)
+\deger{fvideo/S4cikis03/CSRT/clahe/fark}, KCF'de S3\_kapanma\_05'te (Coupon)
+\deger{fvideo/S3kapanma05/KCF/clahe/fark} gerçek iyileşmeler görülmüştür.
+Buna karşılık CSRT ile S1\_normal\_05'te (Twinnings) track-loss
+\deger{video/S1normal05/CSRT/loss}\%'den \deger{fvideo/S1normal05/CSRT/clahe/loss}\%'ye
+düşerken IoU yalnızca \deger{fvideo/S1normal05/CSRT/clahe/fark} değişmiş;
+kayma yüzdesi \deger{fvideo/S1normal05/CSRT/clahe/kayma}\%'ye çıkmıştır.
+Yani CLAHE bu videoda kaybı önlememiş, izleyicinin kaybı \emph{fark
+etmesini} engellemiştir (Bölüm~\ref{sec:metrikler}, Bölüm~\ref{sec:hata}).
+Asıl hedeflenen karanlık CarDark'ta belirgin bir fayda ölçülmemiştir
+(CSRT \deger{fvideo/S5kamera03/CSRT/clahe/fark}, KCF
+\deger{fvideo/S5kamera03/KCF/clahe/fark}).
+
+\input{uretilen/sekil_tum_filtreler_karanlik}
+
+\subsubsection{Genel sonuçlar ve maliyet}
+Tablo~\ref{tab:filtregenel} ve Tablo~\ref{tab:filtresenaryo} tüm filtreleri
+özetler; Şekil~\ref{fig:farkcsrt}--\ref{fig:farkkcf} senaryolara göre IoU
+değişimini, Şekil~\ref{fig:hizmaliyet} maliyeti gösterir. Bulgular:
+(i) hiçbir filtre tutarlı bir iyileşme sağlamamıştır; ortalama etkiler
+küçüktür ve videolar arasındaki farkla kıyaslanamayacak düzeydedir;
+(ii) alçak geçiren filtreler ve keskinleştirme CSRT'nin başarılı
+karelerdeki konumlandırma isabetini sistematik olarak düşürmüştür;
+(iii) KCF filtrelere neredeyse duyarsızdır, çünkü gri ton + CN kullanır,
+öznitelikleri zaten Hann penceresiyle çarpılır ve birçok videoda filtreden
+bağımsız olarak aynı karede kaybeder; (iv) büyük olumlu değişimler,
+izleyicinin kritik bir karede tutunup tutunamamasını değiştiren ``ikili''
+olaylardır ve küçük değişikliklere çok duyarlıdır. Maliyet açısından
+$640\times480$ karede Gauss \deger{sure640/gauss}~ms, medyan
+\deger{sure640/medyan}~ms, CLAHE \deger{sure640/clahe}~ms, keskinleştirme
+\deger{sure640/keskinlestirme}~ms (uygulamamız numpy ile kayan noktalı
+hesap yapar), bilateral \deger{sure640/bilateral}~ms sürmüştür. Varsayılanın
+\emph{yok} kalmasına karar verilmiştir.
+
+\input{uretilen/tablo_filtre_genel}
+\input{uretilen/tablo_filtre_senaryo}
+\input{uretilen/sekil_iou_farki_csrt}
+\input{uretilen/sekil_iou_farki_kcf}
+\input{uretilen/sekil_hiz_maliyeti}
+
+\kendin{Filtre sonuçlarını ekip olarak yorumlayın: bir güvenlik
+uygulamasında hangi filtreyi ve neden seçerdiniz?}
+
+\subsubsection{Parametre taraması}
+Sonuçların tek bir parametre değerine bağlı olmadığını görmek için Gauss
+$\sigma\in\{0{,}5;1;2\}$ (çekirdek yarıçapı $2\sigma$: $3\times3$, $5\times5$,
+$9\times9$) ve CLAHE kırpma sınırı $\in\{1;2;4\}$ taranmıştır
+(\deger{veri/kosutarama} koşu; Tablo~\ref{tab:tarama},
+Şekil~\ref{fig:tarama}). $\sigma=1$ ve clip $=2$ koşuları filtre
+deneyiyle \deger{tarama/tutarli} koşunun hepsinde birebir aynı IoU'yu
+vermiştir. Hafif ayarlar yaklaşık nötrdür (CSRT: Gauss $\sigma=0{,}5$
+\deger{tarama/CSRT/gauss05/fark}, clip $=1$ \deger{tarama/CSRT/clahe10/fark});
+güçlendikçe CSRT'deki zarar artar (Gauss $\sigma=2$
+\deger{tarama/CSRT/gauss20/fark}, clip $=4$ \deger{tarama/CSRT/clahe40/fark}).
+CSRT + CLAHE'nin \deger{tarama/CSRT/clahe20/fark} kazancı yalnızca clip $=2$'de
+görülür; kazancın kaynağı olan Suv videosundaki artış da ayara çok
+duyarlıdır (clip 1, 2, 4 için \deger{tvideo/S4cikis03/CSRT/clahe10/fark},
+\deger{tvideo/S4cikis03/CSRT/clahe20/fark},
+\deger{tvideo/S4cikis03/CSRT/clahe40/fark}). Güçlü CLAHE, tam da karanlık
+CarDark videosunda IoU'yu \deger{tvideo/S5kamera03/CSRT/clahe40/fark}
+düşürmüş ve kaymayı \deger{tvideo/S5kamera03/CSRT/clahe40/kayma}\%'ye
+çıkarmıştır. Sonuç değişmemiştir: hiçbir ayar tutarlı bir iyileşme
+sağlamamaktadır.
+
+\input{uretilen/tablo_tarama}
+\input{uretilen/sekil_iou_parametre}

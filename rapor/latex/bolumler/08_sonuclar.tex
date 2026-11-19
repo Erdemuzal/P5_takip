@@ -1,0 +1,104 @@
+% 08_sonuclar.tex - Sonuçlar
+
+\bolum{Sonuçlar}
+\label{sec:sonuclar}
+
+\subsection{Ana deney}
+
+Tablo~\ref{tab:anagenel}, \deger{veri/toplam} videonun ortalamasını verir.
+Doğrulukta CSRT+Kalman en iyi yöntemdir (ortalama IoU
+\deger{ana/CSRTK/iou}, AUC \deger{ana/CSRTK/auc}); onu CSRT (IoU
+\deger{ana/CSRT/iou}, AUC \deger{ana/CSRT/auc}), KCF+Kalman (IoU
+\deger{ana/KCFK/iou}) ve KCF (IoU \deger{ana/KCF/iou}) izler. Hızda sıralama
+terstir: KCF ortalama \deger{ana/KCF/fps} kare/s ile CSRT'nin
+(\deger{ana/CSRT/fps} kare/s) yaklaşık \deger{ana/hizorani} katı hızdadır.
+Bu fark, iki izleyicinin tasarımının doğal sonucudur: KCF tek bir
+çekirdekli regresyonu FFT ile kapalı biçimde çözer; CSRT ise segmentasyon,
+ADMM yinelemeleri, çok kanallı öznitelikler ve ayrı bir ölçek filtresi
+çalıştırır.
+
+\input{uretilen/tablo_ana_genel}
+
+Kalman ve yeniden tespit, CSRT'nin track-loss yüzdesini
+\deger{ana/CSRT/loss}\%'den \deger{ana/CSRTK/loss}\%'ye, KCF'ninkini
+\deger{ana/KCF/loss}\%'den \deger{ana/KCFK/loss}\%'ye indirmiştir. Bunun
+bedeli kayma yüzdesindeki artıştır (CSRT \deger{ana/CSRT/kayma}\%
+$\rightarrow$ \deger{ana/CSRTK/kayma}\%, KCF \deger{ana/KCF/kayma}\%
+$\rightarrow$ \deger{ana/KCFK/kayma}\%): yeniden tespit bazı videolarda
+izleyiciyi yanlış bir yerde başlatmaktadır (Bölüm~\ref{sec:hata}). Yanlış
+takip yalnızca CSRT ve CSRT+Kalman ile ve tek bir videoda görülmüştür
+(video başına ortalama \deger{ana/CSRT/yanlis} kare); bu durum
+Bölüm~\ref{sec:hataS4}'te ayrıntılı incelenmiştir.
+
+\input{uretilen/tablo_ana_senaryo}
+\input{uretilen/sekil_egriler}
+
+Senaryolara göre (Tablo~\ref{tab:anasenaryo},
+Şekil~\ref{fig:karsiou}--\ref{fig:karskayma}) en zor senaryo, kadrajdan
+çıkıp geri girme (S4) olmuştur: CSRT'nin ortalama IoU'su S4'te
+\deger{senaryo/S4/CSRT/iou}, S5'te ise \deger{senaryo/S5/CSRT/iou}'dur.
+CSRT hızlı harekette (S2) bile yüksek doğruluk korurken
+(\deger{senaryo/S2/CSRT/iou}) KCF'nin S2 başarımı çok düşüktür
+(\deger{senaryo/S2/KCF/iou}). Kalman'ın en büyük katkısı S3 ve S4'te
+görülmüştür (CSRT S3: \deger{senaryo/S3/CSRT/iou} $\rightarrow$
+\deger{senaryo/S3/CSRTK/iou}; S4: \deger{senaryo/S4/CSRT/iou}
+$\rightarrow$ \deger{senaryo/S4/CSRTK/iou}). İşlem hızları
+Şekil~\ref{fig:karsfps}'te verilmiştir.
+
+\input{uretilen/sekil_karsilastirma_iou}
+\input{uretilen/sekil_karsilastirma_loss}
+\input{uretilen/sekil_karsilastirma_kayma}
+\input{uretilen/sekil_karsilastirma_fps}
+
+\kendin{Ana deney sonuçlarını kendi cümlelerinizle yorumlayın: hangi
+izleyiciyi hangi durumda önerirsiniz?}
+
+\subsection{Kaynak türüne göre sonuçlar}
+
+Tablo~\ref{tab:kaynak}, sonuçları kaynak türüne göre ayırır. Sentetik
+videolar en kolay gruptur (CSRT+Kalman IoU \deger{kaynak/sentetik/CSRTK/iou}).
+OTB'de CSRT'nin başarısı korunurken (\deger{kaynak/otb/CSRT/iou}) KCF belirgin
+biçimde düşer (\deger{kaynak/otb/KCF/iou}). Kendi çekimlerimiz en zor grubu
+oluşturur (CSRT \deger{kaynak/kendi/CSRT/iou}, KCF
+\deger{kaynak/kendi/KCF/iou}); iki video da S4 senaryosundadır ve hedefin
+kadrajdan çıkıp geri girdiği uzun bölümler içerir. Tablo~\ref{tab:kendi}
+bu iki videonun ayrıntısını verir.
+
+\input{uretilen/tablo_kaynak}
+\input{uretilen/tablo_kendi}
+
+\subsection{KCF kayıp eşiği deneyi}
+\label{sec:kcfesik}
+
+KCF'nin kolay videolarda bile sık kayıp bildirmesi, veri hazırlama hatası
+olasılığını dışlamak için OTB dizilerinin özgün JPEG kareleri üzerinde de
+denenmiş ve aynı karelerde kayıp bildirdiği görülmüştür. Neden, yanıtın
+tepe değeri \texttt{detect\_thresh} eşiğinin altına düştüğünde KCF'nin
+başarısız sonucunu döndürmesi ve modeli güncellememesidir. Tüm videolar
+yalın KCF ile (Kalman ve sıçrama denetimi olmadan) üç eşikte yeniden
+çalıştırılmıştır (Tablo~\ref{tab:kcfesik}, Şekil~\ref{fig:kcfesik}). Eşik
+0,5'ten 0'a indikçe ortalama IoU \deger{esik/05/iou}'dan
+\deger{esik/00/iou}'a çıkar, track-loss \deger{esik/05/loss}\%'den
+\deger{esik/00/loss}\%'ye iner. Örneğin David2'de (S1\_normal\_04) IoU,
+eşik 0,5'te \deger{esikvideo/S1normal04/05/iou} iken 0,3'te
+\deger{esikvideo/S1normal04/03/iou} olur. Buna karşılık eşik 0'da izleyici
+hiçbir zaman kayıp bildirmediği için yanlış takip
+(\deger{esik/00/yanlis} kare/video) ve kayma (\deger{esik/00/kayma}\%)
+ortaya çıkar. Eşik, ``kaybettim'' demek ile ``yanlış yeri takip etmek''
+arasındaki ödünleşimi belirler. Ana deneyde tarafsızlık için OpenCV'nin
+varsayılan değeri kullanılmıştır.
+
+\input{uretilen/tablo_kcf_esik}
+\input{uretilen/sekil_kcf_esik}
+
+\subsection{Ön işleme filtreleri ve parametre taraması}
+
+Ayrıntıları Bölüm~\ref{sec:filtrelerB}'de verilen filtre deneyinin
+özeti şudur: CSRT'de filtrelerin ortalama IoU farkları Gauss
+\deger{filtre/CSRT/gauss/fark}, medyan \deger{filtre/CSRT/medyan/fark},
+bilateral \deger{filtre/CSRT/bilateral/fark}, keskinleştirme
+\deger{filtre/CSRT/keskinlestirme/fark}, CLAHE \deger{filtre/CSRT/clahe/fark}
+olmuştur; KCF'de farklar \deger{filtre/KCF/keskinlestirme/fark} ile
+\deger{filtre/KCF/gauss/fark} arasındadır. Parametre taraması, hafif
+ayarların nötr, güçlü ayarların CSRT'ye zararlı olduğunu göstermiş ve
+sonucu değiştirmemiştir.

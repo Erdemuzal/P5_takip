@@ -1,0 +1,110 @@
+% 09_hata_analizi.tex - Hata analizi
+
+\bolum{Hata Analizi}
+\label{sec:hata}
+
+Her senaryo için Kalman'sız koşulardan bir başarılı ve bir başarısız örnek
+kare otomatik olarak seçilmiştir (Şekil~\ref{fig:ornekS1}--\ref{fig:ornekS5}).
+Başarısız örnekte öncelik sırası yanlış takip, kayma ve kayıptır; aday
+videolar önce kendi çekimlerimiz, sonra OTB, en son sentetik videolar
+arasından aranır.
+
+\subsection{S1: Normal hareket}
+Başarısız örnek \deger{ornek/S1/kotuvideo} videosunda
+\deger{ornek/S1/kotuyontem} ile kare \deger{ornek/S1/kotukare}'dir
+(\deger{ornek/S1/kotutur}). Hedef belirgin biçimde görünürken KCF erken bir
+karede kayıp bildirmiştir; bu, Bölüm~\ref{sec:kcfesik}'teki eşik
+etkisinin tipik bir örneğidir. Aynı videoda eşik 0,3'e indirildiğinde IoU
+\deger{esikvideo/S1normal03/05/iou}'dan \deger{esikvideo/S1normal03/03/iou}'a
+çıkmaktadır.
+
+\input{uretilen/sekil_ornek_S1}
+
+\subsection{S2: Hızlı hareket}
+Başarısız örnek \deger{ornek/S2/kotuvideo}, \deger{ornek/S2/kotuyontem},
+kare \deger{ornek/S2/kotukare} (\deger{ornek/S2/kotutur}). Hızlı harekette
+hedef iki kare arasında izleyicinin arama bölgesinin dışına çıkabilir.
+KCF'nin arama bölgesi hedef kutusunun yalnızca iki katıdır; CSRT'nin ise
+hedef boyutuna eklenen üç kat dolgulu daha büyük bir bölgede arama yapması ve
+uzamsal güvenilirlik maskesiyle arka planı dışlaması, S2'deki büyük farkı
+açıklar.
+
+\input{uretilen/sekil_ornek_S2}
+
+\subsection{S3: Kısa süreli kapanma}
+Başarısız örnek \deger{ornek/S3/kotuvideo}, \deger{ornek/S3/kotuyontem},
+kare \deger{ornek/S3/kotukare} (\deger{ornek/S3/kotutur}): izleyici
+``OK'' derken kutu hedeften kaymıştır. Kapanma sırasında filtre, hedefin
+önüne geçen nesnenin görünümünü öğrenmeye başlayabilir; kapanma sona
+erdiğinde kutu hedefe dönmeyebilir. Kalman ve yeniden tespit S3'te en büyük
+iyileşmeyi sağlamıştır (Bölüm~\ref{sec:sonuclar}).
+
+\input{uretilen/sekil_ornek_S3}
+
+\subsection{S4: Kadrajdan çıkıp geri girme}
+\label{sec:hataS4}
+Başarısız örnek kendi çekimimiz \deger{ornek/S4/kotuvideo} videosundan,
+\deger{ornek/S4/kotuyontem} ile kare \deger{ornek/S4/kotukare}'dir
+(\deger{ornek/S4/kotutur}). Bu karede hedef kadraj dışındadır (GT boş);
+buna rağmen CSRT boş bir zemin ve ağaç bölgesini ``takip etmeye'' devam
+etmektedir. Video boyunca hedefin görünmediği \deger{gt/S4cikis07/bos} GT
+karesinin \deger{video/S4cikis07/CSRT/yanliskare} tanesinde CSRT ``OK''
+demiş (track-loss \deger{video/S4cikis07/CSRT/loss}\%), görünen karelerin
+\deger{video/S4cikis07/CSRT/kayma}\%'sinde kutu hedefte olmamıştır
+(ortalama merkez hatası \deger{video/S4cikis07/CSRT/merkez}~px). KCF aynı
+videoda hedef kadraj dışındayken doğru biçimde kayıp bildirmiştir (yanlış
+takip \deger{video/S4cikis07/KCF/yanliskare} kare), ancak erken kaybettiği
+için IoU'su da düşüktür (\deger{video/S4cikis07/KCF/iou}). Bu davranış
+doğrudan kayıp eşikleriyle ilgilidir: CSRT'nin \texttt{psr\_threshold}
+eşiği (tepe değer $<0{,}035$) çok gevşektir ve arka plandaki dokulu bir
+bölge bu eşiği kolayca aşar; KCF'nin \texttt{detect\_thresh}$=0{,}5$ eşiği
+ise sıkıdır. KCF'nin eşiği 0'a indirildiğinde aynı videoda KCF de
+\deger{esikvideo/S4cikis07/00/yanlis} karede yanlış takip yapmaktadır;
+yani ``hiç kaybetmemek'' ile ``yanlış yeri takip etmemek'' arasındaki
+ödünleşim iki izleyici için de geçerlidir. Bu videoda Kalman tabanlı
+yeniden tespit hiç tetiklenmemiştir, çünkü CSRT hiç kayıp bildirmemiştir.
+
+\input{uretilen/sekil_ornek_S4}
+
+\subsection{S5: Kamera hareketi ve düşük ışık}
+Başarısız örnek \deger{ornek/S5/kotuvideo}, \deger{ornek/S5/kotuyontem},
+kare \deger{ornek/S5/kotukare} (\deger{ornek/S5/kotutur}). Karanlık sahnede
+hedefin ayırt edici dokusu azdır; KCF'nin yanıt tepesi eşiğin altına
+düşerek kayıp bildirmiştir. CSRT bu senaryoda yüksek başarımını korumuştur
+(\deger{senaryo/S5/CSRT/iou}).
+
+\input{uretilen/sekil_ornek_S5}
+
+\subsection{Sessiz başarısızlıklar: CLAHE ve yeniden tespit}
+Kayma metriği iki farklı sessiz başarısızlık kaynağını ortaya
+çıkarmıştır. Birincisi ön işlemedir: Twinnings + CSRT + CLAHE koşusunda
+kayma \deger{fvideo/S1normal05/CSRT/clahe/kayma}\%'dir; track-loss'un
+azalması burada iyileşme değil, kaybın fark edilmemesi anlamına gelir.
+İkincisi Kalman tabanlı yeniden tespittir: şablon eşleştirmesi bazı
+videolarda benzer görünümlü bir arka plan bölgesinde eşiği aşmış ve izleyici
+yanlış yerde yeniden başlatılmıştır. Örneğin Biker'da (S4\_cikis\_04) kayma
+CSRT+Kalman ile \deger{video/S4cikis04/CSRTK/kayma}\%, KCF+Kalman ile
+\deger{video/S4cikis04/KCFK/kayma}\%; Deer'de (S2\_hizli\_04) KCF+Kalman ile
+\deger{video/S2hizli04/KCFK/kayma}\%; Suv'da (S4\_cikis\_03) CSRT+Kalman ile
+\deger{video/S4cikis03/CSRTK/kayma}\%; CarDark'ta (S5\_kamera\_03)
+KCF+Kalman ile \deger{video/S5kamera03/KCFK/kayma}\%'dir. Sabit bir
+şablonla NCC, ölçek ve görünüm değişimine dayanıklı değildir; eşik
+(\deger{param/eslesmeesik}) benzer bölgeleri elemeye her zaman yetmez.
+
+\subsection{Kendi videolarımızda KCF'nin hız üstünlüğü neden kayboluyor?}
+Genel ortalamada KCF yaklaşık \deger{ana/hizorani} kat hızlı olmasına
+karşın, kendi çekimlerimizde bu üstünlük kaybolmaktadır: S4\_cikis\_06'da
+KCF CSRT'den yavaştır (\deger{video/S4cikis06/KCF/fps} ve
+\deger{video/S4cikis06/CSRT/fps} kare/s), S4\_cikis\_07'de ise yalnızca
+biraz hızlıdır (\deger{video/S4cikis07/KCF/fps} ve
+\deger{video/S4cikis07/CSRT/fps} kare/s). Bu videolar yüksek çözünürlüklüdür ve hedef
+karenin büyük bir kısmını kaplar. OpenCV KCF'nin arama bölgesi hedef
+kutusunun iki katıdır ve hedef alanı $80\times80$ pikseli aştığında kare
+yalnızca bir kez yarıya küçültülür; dolayısıyla FFT ve Color Names
+hesaplamasının yapıldığı bölge hedef boyutuyla birlikte büyür. CSRT ise
+arama parçasını her zaman sabit bir şablon boyutuna (200) ölçekler; işlem
+yükü hedef boyutundan büyük ölçüde bağımsızdır.
+
+\kendin{Hata analizini kendi gözlemlerinizle tamamlayın: işlenmiş videoları
+izleyerek her senaryodaki başarısızlığın nedenini kendi cümlelerinizle
+açıklayın.}

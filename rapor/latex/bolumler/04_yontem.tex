@@ -1,0 +1,135 @@
+% 04_yontem.tex - Yöntem
+
+\bolum{Yöntem}
+\label{sec:yontem}
+
+\subsection{Video girişi ve ROI}
+
+Video \texttt{cv2.VideoCapture} ile açılır; fps, genişlik, yükseklik ve kare
+sayısı okunur. FPS bilgisi okunamazsa (0 dönerse) güvenli bir varsayılan
+değer kullanılır ve kullanıcı uyarılır, çünkü zaman ve hız fps'ye bağlıdır.
+Komut satırında hedef \texttt{cv2.selectROI} ile, arayüzde tuval üzerinde
+seçilir. Deneylerde tekrarlanabilirlik için ROI elle seçilmez; GT'deki ilk
+dolu kareden alınır.
+
+\subsection{Korelasyon filtresi ile takip: ortak çerçeve}
+
+Bir korelasyon filtresi izleyicisi, hedef çevresinden kesilen bir öznitelik
+parçası $\mathbf{x}$ ile, merkezi hedefin üzerinde olan Gauss biçimli bir
+istenen yanıt $\mathbf{y}$ arasındaki ilişkiyi öğrenir. Doğrusal durumda
+filtre, düzenlileştirilmiş en küçük kareler problemiyle bulunur:
+\begin{equation}
+\min_{\mathbf{h}} \; \lVert \mathbf{x} \star \mathbf{h} - \mathbf{y} \rVert^2 + \lambda \lVert \mathbf{h} \rVert^2 .
+\label{eq:ridge}
+\end{equation}
+Korelasyon, evrişim teoremi gereği Fourier uzayında eleman eleman çarpmaya
+dönüştüğü için çözüm kapalı biçimdedir:
+\begin{equation}
+\hat{\mathbf{h}}^{*} = \frac{\hat{\mathbf{y}} \odot \hat{\mathbf{x}}^{*}}{\hat{\mathbf{x}} \odot \hat{\mathbf{x}}^{*} + \lambda},
+\label{eq:mosse}
+\end{equation}
+burada $\hat{\cdot}$ ayrık Fourier dönüşümünü, $^{*}$ karmaşık eşleniği,
+$\odot$ eleman eleman çarpmayı gösterir \cite{bolme2010mosse}. Yeni karede
+filtre arama bölgesine uygulanır ve yanıt haritasının tepe noktası hedefin
+yeni konumu kabul edilir. Model her karede bir öğrenme oranıyla güncellenir.
+
+\subsection{KCF: kuram ve OpenCV uygulaması}
+
+KCF \cite{henriques2015kcf}, \eqref{eq:ridge} problemini bir çekirdekle
+doğrusal olmayan regresyona genişletir. Eğitim örneklerinin döngüsel
+ötelemeler olması sayesinde çekirdek matrisi de dolaşımlıdır ve çözüm
+\begin{equation}
+\hat{\boldsymbol{\alpha}} = \frac{\hat{\mathbf{y}}}{\hat{\mathbf{k}}^{\mathbf{xx}} + \lambda}
+\label{eq:kcf}
+\end{equation}
+olur. Gauss çekirdeği için çekirdek korelasyonu
+\begin{equation}
+\mathbf{k}^{\mathbf{xz}} = \exp\!\left(-\frac{\lVert\mathbf{x}\rVert^2 + \lVert\mathbf{z}\rVert^2 - 2\,\mathcal{F}^{-1}\!\left(\sum_c \hat{\mathbf{x}}_c \odot \hat{\mathbf{z}}_c^{*}\right)}{\sigma^2 N}\right)
+\label{eq:kcfkernel}
+\end{equation}
+biçiminde yine Fourier uzayında hesaplanır ($N$: piksel $\times$ kanal
+sayısı). Yanıt $\hat{\mathbf{f}}(\mathbf{z}) = \hat{\mathbf{k}}^{\mathbf{xz}} \odot \hat{\boldsymbol{\alpha}}$
+ile bulunur.
+
+OpenCV \texttt{opencv\_contrib} kaynak kodu \cite{opencvcontrib} ve kurulu
+paketin varsayılan parametreleri incelendiğinde, OpenCV KCF'nin makaledeki
+HOG yerine \textbf{gri ton (sıkıştırılmadan) ve Color Names (PCA ile iki
+boyuta sıkıştırılmış)} öznitelikleri kullandığı görülmüştür
+\cite{danelljan2014cn}. Gri ton değerleri $x/255-0{,}5$ ile sıfır ortalamaya
+yakın bir aralığa taşınır ve her öznitelik bir Hann penceresiyle çarpılır.
+Arama bölgesi hedef kutusunun iki katıdır; hedef alanı $80\times80$ pikseli
+aşarsa kare yarıya küçültülür. Gauss çekirdeğinin genişliği $\sigma=0{,}2$,
+düzenlileştirme $\lambda=10^{-4}$, öğrenme oranı $0{,}075$'tir. Yanıt
+haritasının \textbf{tepe değeri} \texttt{detect\_thresh}$=0{,}5$ eşiğinin
+altına düşerse izleyici başarısız sonucunu döndürür ve model
+güncellenmez. Bu eşik, deneylerde KCF'nin davranışını belirleyen en
+önemli parametre olmuştur (Bölüm~\ref{sec:kcfesik}).
+
+\subsection{CSRT: kuram ve OpenCV uygulaması}
+
+CSR-DCF \cite{lukezic2017csrdcf,lukezic2018csrdcf}, \eqref{eq:ridge}
+problemine filtrenin yalnızca hedef piksellerinden öğrenmesini zorlayan bir
+uzamsal güvenilirlik maskesi $\mathbf{m}$ ekler ($\mathbf{h} = \mathbf{m}
+\odot \mathbf{h}$ kısıtı) ve problemi ADMM yinelemeleriyle çözer. Ayrıca her
+öznitelik kanalının yanıtı bir güvenilirlik ağırlığıyla birleştirilir.
+
+OpenCV uygulamasında (kaynak koddan doğrulanmıştır) öznitelikler HOG (32
+kanal hesaplanır, ilk 18'i kullanılır), Color Names ve gri tondur; ham RGB
+kullanılmaz. Uzamsal güvenilirlik maskesi, HSV uzayında hedef ve çevresinden
+çıkarılan 16 bölmeli renk histogramlarından Bayes kuralıyla hesaplanan ön
+plan olasılığının, merkeze yakın piksellere öncelik veren bir önsel olasılık
+ve Gauss ağırlıklı bir komşuluk düzenlemesinden geçirilip en yüksek değerin
+yarısında eşiklenmesiyle elde edilir. Arama parçası sabit bir şablon
+boyutuna (200) ölçeklenir; ölçek ayrı bir DSST tarzı filtreyle
+\cite{danelljan2014dsst} kestirilir. Kanal ağırlıkları, her kanalın tek
+başına verdiği yanıtın tepe değeriyle orantılıdır; makaledeki ikinci
+``tespit güvenilirliği'' terimini OpenCV kodunda bulamadık. Parametre adı
+\texttt{psr\_threshold} olsa da kod, PSR'yi değil yanıtın \textbf{tepe
+değerini} $0{,}035$ eşiğiyle karşılaştırır.
+
+\subsection{Merkez, rota, hız ve takip kaybı}
+
+Kutunun merkezi $c_x = x + w/2$, $c_y = y + h/2$; zaman $t = n/\text{fps}$'dir.
+Hız, ardışık iki başarılı kare arasında
+\begin{equation}
+v_n = \frac{\sqrt{(c_{x,n}-c_{x,n-1})^2 + (c_{y,n}-c_{y,n-1})^2}}{t_n - t_{n-1}} \quad [\text{piksel/s}]
+\end{equation}
+olarak hesaplanır. Kayıptan sonraki ilk başarılı karede hız hesaplanmaz;
+aksi halde kayıp süresince biriken konum farkı tek bir kareye yazılıp
+gerçek dışı bir hız üretirdi. Bir kare şu durumlarda \texttt{LOST} sayılır:
+izleyici başarısız sonucunu döndürürse; dönen kutunun genişliği veya
+yüksekliği sıfır/negatifse, değerlerden biri sayı değilse ya da kutu
+tamamen kadraj dışındaysa. Kadrajdan kısmen taşan kutular kadraj
+sınırlarına kırpılır.
+
+\subsection{Sıçrama denetimi}
+
+Deneyler sırasında OpenCV CSRT'nin hedefi bir kez kaybettikten sonraki
+karelerde görüntünün sol üst köşesine yakın sahte bir kutu döndürdüğü
+gözlenmiştir. Bu nedenle bir kayıptan sonra gelen ilk kutunun merkezi,
+hedefin son geçerli kutusunun merkezinden, son kutunun büyük kenarının
+\deger{param/sicrama} katından daha uzaktaysa kutu reddedilir. Gerekçe,
+korelasyon filtresi izleyicilerinin hedefi yalnızca son konumun yakınındaki
+bir arama bölgesinde arayabilmesidir. Kesintisiz takipte bu denetim
+uygulanmaz.
+
+\subsection{Kalman tahmini ve yeniden tespit}
+
+İsteğe bağlı olarak (varsayılan kapalı) hedef merkezi, durumu
+$\mathbf{s} = [c_x, c_y, v_x, v_y]^\top$ olan sabit hız modelli bir Kalman
+filtresiyle \cite{kalman1960} izlenir:
+\begin{equation}
+\mathbf{s}_n = \underbrace{\begin{bmatrix}1&0&1&0\\0&1&0&1\\0&0&1&0\\0&0&0&1\end{bmatrix}}_{\mathbf{F}} \mathbf{s}_{n-1} + \mathbf{w}_n , \quad
+\mathbf{z}_n = \underbrace{\begin{bmatrix}1&0&0&0\\0&1&0&0\end{bmatrix}}_{\mathbf{H}} \mathbf{s}_n + \mathbf{v}_n .
+\end{equation}
+İzleyici başarılıyken filtre, izleyicinin verdiği merkezle düzeltilir.
+Hedef kaybedildiğinde tahmin edilen konum \deger{param/tahminpenceresi}
+kare boyunca ekranda gösterilir; aynı anda ilk karede kesilen hedef
+şablonu, tahmin edilen konumun çevresinde normalize çapraz korelasyonla
+(Bölüm~\ref{sec:ncc}) aranır ve arama bölgesi kayıp süresi uzadıkça
+büyütülür. Eşleşme skoru \deger{param/eslesmeesik} eşiğini aşarsa izleyici
+bulunan konumda yeniden başlatılır.
+
+\textbf{Dürüst ölçüm ilkesi:} Kalman ile tahmin edilen kareler CSV'ye yine
+\texttt{LOST} olarak yazılır, çünkü tahmin bir ölçüm değildir. Şablonla
+bulunan kareler olay listesine ayrıca \emph{yeniden tespit} olarak kaydedilir.

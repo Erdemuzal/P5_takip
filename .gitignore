@@ -27,3 +27,13 @@ veri_seti/ham/
 
 # gt_etiketle.py --kare yedekleri (GitHub'a yüklenmez)
 ground_truth/yedekler/
+
+# LaTeX ara dosyaları (derlenmiş rapor rapor/teknik_rapor.pdf olarak yüklenir)
+rapor/latex/*.aux
+rapor/latex/*.log
+rapor/latex/*.bbl
+rapor/latex/*.blg
+rapor/latex/*.out
+rapor/latex/*.toc
+rapor/latex/*.synctex.gz
+rapor/latex/ana.pdf

@@ -1,0 +1,94 @@
+% 03_sistem.tex - Sistem tasarımı ve mimari
+
+\bolum{Sistem Tasarımı ve Mimari}
+\label{sec:sistem}
+
+\subsection{Modüller}
+
+Yazılım Python ve OpenCV ile, her biri tek bir işten sorumlu küçük
+modüllerden oluşacak biçimde tasarlanmıştır (Şekil~\ref{fig:mimari}):
+
+\begin{itemize}
+  \item \texttt{video\_giris}: video bilgilerini (fps, çözünürlük, kare
+  sayısı, süre) okur; komut satırında ROI seçtirir.
+  \item \texttt{on\_isleme}: isteğe bağlı ön işleme filtreleri (varsayılan:
+  \emph{yok}).
+  \item \texttt{tracker}: CSRT/KCF izleyicisini oluşturur, başlatır, günceller;
+  kutuyu kadraja kırpar, geçersiz kutuyu kayıp sayar.
+  \item \texttt{kalman\_tahmin}: Kalman tahmini ve şablonla yeniden tespit.
+  \item \texttt{takip\_oturumu}: bir videonun takibini yürütür; arayüz,
+  komut satırı ve deney betikleri aynı sınıfı kullanır.
+  \item \texttt{analiz}: her kare için kayıt satırı, hız, takip kaybı
+  olayları ve özet istatistikler.
+  \item \texttt{rapor}: CSV, grafikler, kare üzerine çizim ve video yazma.
+  \item \texttt{dogrulama}: GT ile karşılaştırma, metrikler ve eğriler.
+  \item \texttt{gui}, \texttt{main}: Tkinter arayüzü ve komut satırı modu.
+\end{itemize}
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[
+  kutu/.style={draw, rounded corners=2pt, fill=blue!6, align=center,
+               font=\scriptsize, minimum height=0.75cm, text width=1.75cm},
+  ok/.style={-{Stealth[length=1.6mm]}, thick}]
+  \node[kutu] (video) {Video\\\texttt{video\_giris}};
+  \node[kutu, right=0.35cm of video] (on) {Ön işleme\\\texttt{on\_isleme}};
+  \node[kutu, right=0.35cm of on] (trk) {Tracker\\CSRT / KCF};
+  \node[kutu, below=0.55cm of trk] (kal) {Kalman +\\yeniden tespit};
+  \node[kutu, below=0.55cm of on] (ana) {Kayıt, hız,\\olaylar \texttt{analiz}};
+  \node[kutu, below=0.55cm of video] (rap) {CSV, grafik,\\video \texttt{rapor}};
+  \node[kutu, below=0.55cm of ana] (dog) {Doğrulama\\\texttt{dogrulama}};
+  \node[kutu, left=0.35cm of dog] (gt) {Ground-truth\\CSV};
+  \node[draw, dashed, rounded corners, fit=(on)(trk)(kal)(ana),
+        inner sep=3pt, label={[font=\scriptsize]above:\texttt{takip\_oturumu}}] {};
+  \draw[ok] (video) -- (on);
+  \draw[ok] (on) -- (trk);
+  \draw[ok] (trk) -- (kal);
+  \draw[ok] (trk) -- (ana);
+  \draw[ok] (kal) -- (ana);
+  \draw[ok] (ana) -- (rap);
+  \draw[ok] (ana) -- (dog);
+  \draw[ok] (gt) -- (dog);
+\end{tikzpicture}
+\caption{Modüller ve veri akışı. Kesikli kutu, arayüzün, komut satırının ve
+deney betiklerinin ortak kullandığı takip oturumudur.}
+\label{fig:mimari}
+\end{figure}
+
+\subsection{Veri akışı}
+
+Her yeni kare için akış şöyledir: kare okunur; seçilmişse ön işleme
+filtresi uygulanır; izleyici filtreli kare üzerinde güncellenir; dönen kutu
+kadraja kırpılır ve geçerlilik denetiminden geçer; isteğe bağlı Kalman adımı
+çalışır; kayıt satırı oluşturulur; özgün (filtresiz) kare üzerine kutu,
+rota, hız ve durum çizilir. Seçilen ön işleme filtresi, izleyicinin
+başlatıldığı ilk kareye, takip edilen her kareye ve Kalman şablonuna
+\emph{aynı biçimde} uygulanır; aksi halde izleyicinin öğrendiği görünüm ile
+aradığı görünüm farklı olurdu. Filtreler geometriyi değiştirmediği için GT
+kutuları filtreli karelerde de aynen geçerlidir.
+
+\subsection{Veri biçimleri}
+
+Takip çıktısı, her satırı bir kare olan bir CSV dosyasıdır:
+\texttt{frame, time\_s, x, y, w, h, cx, cy, speed\_px\_s, status}. Burada
+$t=\text{frame}/\text{fps}$, $(x,y)$ kutunun sol üst köşesi,
+$c_x = x + w/2$, $c_y = y + h/2$'dir. \texttt{status} \texttt{OK} veya
+\texttt{LOST} değerini alır; \texttt{LOST} satırlarında sayısal sütunlar
+boştur. Hız, ardışık iki \texttt{OK} kare arasında hesaplanır; ilk karede ve
+kayıptan sonraki ilk \texttt{OK} karede boş bırakılır. Olaylar ayrı bir CSV'ye
+(\texttt{frame, time\_s, olay, aciklama}) yazılır: \emph{kayıp}
+(OK$\rightarrow$LOST), \emph{yeniden görünme} (LOST$\rightarrow$OK) ve
+\emph{yeniden tespit}. GT dosyası \texttt{frame, x, y, w, h} biçimindedir;
+hedef görünmüyorsa kutu boş bırakılır ve her karenin etiketlenmesi gerekmez.
+
+\subsection{Arayüz}
+
+Tkinter arayüzü (Şekil~\ref{fig:gui}) tek pencereden oluşur. Video
+görüntüsü küçültülerek bir tuvale çizilir; ROI bu tuval üzerinde fare
+sürüklenerek seçilir ve ölçek ile kenar boşlukları hesaba katılarak özgün
+piksel koordinatlarına çevrilir. Takip sırasında arayüzün donmaması için
+kareler bir döngüyle değil, Tkinter'in \texttt{after()} zamanlayıcısıyla
+tek tek işlenir. Sağ panelde izleyici seçimi, ön işleme filtresi, Kalman
+seçeneği, anlık kare/zaman/merkez/hız bilgisi ve durum gösterilir.
+
+\input{uretilen/sekil_gui}

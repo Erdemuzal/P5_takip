@@ -1,0 +1,37 @@
+% 10_sinirliliklar.tex - Sınırlılıklar
+
+\bolum{Sınırlılıklar}
+\label{sec:sinir}
+
+\begin{itemize}
+  \item \textbf{Veri seti küçüktür.} Senaryo başına \deger{veri/S1} video
+  (S4'te \deger{veri/S4}) vardır; istatistiksel anlamlılık testi
+  yapılmamıştır. Tek bir videodaki büyük değişim senaryo ortalamasını
+  belirleyebilmektedir.
+  \item \textbf{Kendi çekimlerimiz yalnızca S4 senaryosundadır} ve yalnızca
+  \deger{veri/kendi} videodan oluşur. Diğer senaryolar sentetik ve OTB
+  videolarıyla temsil edilmiştir.
+  \item \textbf{İşlem hızı ölçümleri tek seferliktir.} Aynı ayar ayrı
+  zamanlarda çalıştırıldığında ölçülen hızlar arasında medyan
+  \deger{hiz/farkmedyan}\% (üçüncü çeyrek \deger{hiz/farkp75}\%) fark
+  gözlenmiştir; hızlar yalnızca aynı çalıştırma içinde karşılaştırılmalıdır.
+  \item \textbf{OTB videolarında fps bilinmemektedir;} \deger{param/otbfps}~fps
+  kabul edilmiştir. Bu videolardaki piksel/saniye hızları bu kabule bağlıdır.
+  \item \textbf{Kalibrasyon yoktur;} hız piksel/saniye cinsindendir ve
+  hedefin kameraya uzaklığına bağlıdır. Kamera hareket ettiğinde ölçülen hız,
+  hedefin görüntüdeki hareketinin hızıdır.
+  \item \textbf{Tek hedef} takip edilir; hedef ilk karede elle seçilir,
+  otomatik tespit yoktur.
+  \item \textbf{Yeniden tespit} sabit bir şablona dayanır; ölçek, dönme ve
+  görünüm değişimine dayanıklı değildir ve yanlış yere kilitlenebilir.
+  Kalman filtresi sabit hız varsayar.
+  \item \textbf{Filtre parametreleri} yalnızca Gauss $\sigma$ ve CLAHE kırpma
+  sınırı için taranmıştır; medyan pencere boyutu, bilateral parametreleri ve
+  keskinleştirme katsayısı taranmamıştır. Veri setinde gerçek dürtü gürültüsü
+  bulunmadığından medyan filtresinin asıl kullanım alanı test edilmemiştir.
+  \item \textbf{Sonuçlar OpenCV 5.0'ın CSRT/KCF uygulamalarına özgüdür;}
+  örneğin HOG kullanan başka bir KCF uygulamasında filtre etkileri farklı
+  olabilir.
+  \item \textbf{Kayma eşiği} bir tasarım seçimidir; farklı bir eşik kayma
+  yüzdelerini değiştirir, diğer metrikleri etkilemez.
+\end{itemize}

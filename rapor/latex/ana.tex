@@ -1,0 +1,116 @@
+% ana.tex - EEM474 Görüntü İşleme, P5: Video Tabanlı Kişi/Nesne Takip Modülü
+% Teknik rapor (IEEE dergi biçimi, iki sütun, Türkçe)
+%
+% Derleme: derle.ps1 (latex_tablolari.py -> pdflatex -> bibtex -> pdflatex x2)
+% Bölümler: bolumler/*.tex (elle düzenlenir)
+% Sayılar, tablolar, şekiller: uretilen/*.tex (latex_tablolari.py üretir; elle değiştirmeyin)
+
+\documentclass[journal,a4paper]{IEEEtran}
+
+% --- Dil ve yazı tipleri ---
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[turkish,shorthands=:!]{babel}  % Türkçe babel'in etkin "=" kısayolu kapalı
+\usepackage{amsmath,amssymb}
+\usepackage{newtxtext,newtxmath}           % Times benzeri, T1 ile Türkçe karakter desteği
+
+% --- Tablo, şekil, renk ---
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,shapes.geometric}
+\usepackage{url}
+\usepackage{cite}
+\usepackage[unicode,hidelinks]{hyperref}
+
+\graphicspath{{./}}
+\hyphenation{OpenCV}
+
+% --- IEEEtran sabit adlarının Türkçeleştirilmesi ---
+\addto\captionsturkish{%
+  \renewcommand{\abstractname}{Özet}%
+  \renewcommand{\IEEEkeywordsname}{Anahtar Kelimeler}%
+  \renewcommand{\figurename}{Şekil}%
+  \renewcommand{\tablename}{Tablo}%
+  \renewcommand{\refname}{Kaynakça}%
+  \renewcommand{\appendixname}{Ek}%
+}
+
+% --- Bölüm başlıkları ---
+% IEEEtran bölüm başlıklarını küçük büyük harfle (\scshape) yazar; küçük büyük
+% harfte Türkçe "i" noktasız "I" olarak görünür (GIRIŞ). Bu yüzden başlık metni
+% babel'in Türkçe kurallarıyla büyük harfe çevrilir (i -> İ). PDF yer imlerinde
+% özgün yazım kullanılır.
+\newcommand{\bolum}[1]{\section{\texorpdfstring{\MakeUppercase{#1}}{#1}}}
+
+% --- Ekip işaretleri (kırmızı) ve sayaçları ---
+\newcounter{kendinsayisi}
+\newcounter{dogrulasayisi}
+\newcounter{eksikdeger}
+\newcommand{\kendin}[1]{\stepcounter{kendinsayisi}%
+  \textcolor{red}{\textbf{[BURAYI KENDİ CÜMLELERİNLE YAZ:} #1\textbf{]}}}
+\newcommand{\dogrula}[1]{\stepcounter{dogrulasayisi}%
+  \textcolor{red}{\textbf{[DOĞRULA:} #1\textbf{]}}}
+
+% --- Üretilen değerler: \deger{anahtar} ---
+\newcommand{\degerTanimla}[2]{\expandafter\def\csname deg@#1\endcsname{#2}}
+\newcommand{\deger}[1]{%
+  \ifcsname deg@#1\endcsname\csname deg@#1\endcsname
+  \else\stepcounter{eksikdeger}\textcolor{red}{\textbf{??#1??}}\fi}
+\input{uretilen/degerler}
+
+\AtEndDocument{%
+  \typeout{@@ KENDIN SAYISI: \arabic{kendinsayisi}}%
+  \typeout{@@ DOGRULA SAYISI: \arabic{dogrulasayisi}}%
+  \typeout{@@ EKSIK DEGER SAYISI: \arabic{eksikdeger}}%
+}
+
+% --- PDF üst verisi (Türkçe karakterler unicode ile) ---
+\hypersetup{
+  pdftitle={Video Tabanlı Kişi/Nesne Takip Modülü: CSRT ve KCF ile Takip, Ön İşleme Filtreleri ve Doğrulama},
+  pdfauthor={Figen Yılmaz, İrem Çakır, Ceyda Nur Cıplak, Gamze Görmüşoğlu, Dilan Bayrak, Erdem Uzal},
+  pdfsubject={EEM474 Görüntü İşleme Dönem Projesi (P5)},
+  pdfkeywords={nesne takibi, korelasyon filtresi, CSRT, KCF, OpenCV, ön işleme, Kalman filtresi}
+}
+
+\begin{document}
+
+\title{Video Tabanlı Kişi/Nesne Takip Modülü: CSRT ve KCF ile Takip, Ön İşleme Filtreleri ve Doğrulama}
+
+\author{Figen~Yılmaz~(231146036),
+        İrem~Çakır~(221146004),
+        Ceyda~Nur~Cıplak~(241475065),
+        Gamze~Görmüşoğlu~(221146054),
+        Dilan~Bayrak~(211188046),
+        Erdem~Uzal~(221146029)%
+\thanks{EEM474 Görüntü İşleme dersi dönem projesi (P5), \today. Kaynak kod:
+\url{https://github.com/Erdemuzal/P5_takip}.}}
+
+\markboth{EEM474 Görüntü İşleme Dönem Projesi (P5), \today}%
+{Video Tabanlı Kişi/Nesne Takip Modülü}
+
+\maketitle
+
+\input{bolumler/00_ozet}
+\input{bolumler/01_giris}
+\input{bolumler/02_literatur}
+\input{bolumler/03_sistem}
+\input{bolumler/04_yontem}
+\input{bolumler/05_filtreler}
+\input{bolumler/06_veri_seti}
+\input{bolumler/07_metrikler}
+\input{bolumler/08_sonuclar}
+\input{bolumler/09_hata_analizi}
+\input{bolumler/10_sinirliliklar}
+\input{bolumler/11_sonuc}
+
+\bibliographystyle{IEEEtran}
+\bibliography{kaynaklar}
+
+\input{bolumler/ek}
+
+\end{document}

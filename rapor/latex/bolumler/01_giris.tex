@@ -1,0 +1,59 @@
+% 01_giris.tex - Giriş ve problem tanımı
+
+\bolum{Giriş ve Problem Tanımı}
+\label{sec:giris}
+
+\IEEEPARstart{G}{örsel} nesne takibi, bir videonun ilk karesinde konumu
+verilen bir hedefin sonraki karelerdeki konumunun otomatik olarak
+bulunmasıdır. Güvenlik kameraları, spor analizi, insan--bilgisayar
+etkileşimi ve trafik izleme gibi uygulamalarda temel bir yapı taşıdır.
+Problemi zorlaştıran başlıca etkenler hedefin görünümündeki değişimler
+(dönme, ölçek, şekil bozulması), kapanma, hedefin kadrajdan çıkması,
+hareket bulanıklığı, aydınlatma değişimi ve kamera hareketidir
+\cite{wu2013otb,wu2015otb}.
+
+Bu projede ele alınan problem şöyle tanımlanmıştır:
+\begin{itemize}
+  \item \textbf{Girdi:} bir video dosyası ve ilk karede kullanıcının fareyle
+  seçtiği hedef kutusu (ilgi bölgesi, ROI).
+  \item \textbf{Çıktı:} her kare için hedefin sınırlayıcı kutusu, merkezi,
+  piksel/saniye cinsinden hızı ve takip durumu (\texttt{OK} / \texttt{LOST}).
+  \item \textbf{Ek çıktılar:} rota ve hız grafikleri, takip kaybı olayları,
+  üzerine çizim yapılmış video.
+\end{itemize}
+
+Projenin hedefleri şunlardır: (i) OpenCV'deki CSRT ve KCF izleyicilerini aynı
+arayüzde kullanıp karşılaştırmak; (ii) takibin kaybedildiği durumları tespit
+edip dürüstçe raporlamak; (iii) beş zorluk senaryosunda ground-truth (GT)
+ile nicel doğrulama yapmak; (iv) izleyicilerin içinde bulunan ve dışarıdan
+eklenebilen görüntü filtrelerinin nasıl çalıştığını, neden kullanıldığını ve
+sonuca etkisini ölçerek açıklamak.
+
+Kamera kalibre edilmediği için hız fiziksel birimde (m/s) değil,
+piksel/saniye cinsinden verilir. Aynı gerçek hız, hedef kameraya yakınken
+daha büyük, uzakken daha küçük bir piksel hızı olarak ölçülür.
+
+Raporun katkıları şöyle özetlenebilir:
+\begin{itemize}
+  \item İki OpenCV izleyicisinin kuramsal tanımı ile OpenCV uygulamasının
+  gerçekte yaptığı arasındaki farkların kaynak koda dayanarak belirlenmesi
+  (ör. OpenCV KCF'nin HOG değil gri ton ve Color Names kullanması).
+  \item Ana deneyde hiçbir ön işleme filtresi kullanılmadığının açıkça
+  belirtilmesi ve beş ön işleme filtresinin etkisinin ayrı bir deneyle,
+  parametre taramasıyla birlikte ölçülmesi.
+  \item İzleyicinin ``bulundu'' derken yanlış yerde durduğu durumları
+  yakalayan bir \emph{kayma} metriğinin tanımlanması ve bunun hem bir
+  ön işleme filtresinde hem de Kalman tabanlı yeniden tespitte ortaya
+  çıkardığı sessiz başarısızlıklar.
+\end{itemize}
+
+\kendin{Projeyi neden seçtiğinizi ve ekip olarak motivasyonunuzu iki-üç
+cümleyle yazın.}
+
+Raporun geri kalanı şöyle düzenlenmiştir: Bölüm~\ref{sec:literatur}'de ilgili
+çalışmalar, Bölüm~\ref{sec:sistem}'de sistem mimarisi,
+Bölüm~\ref{sec:yontem}'de yöntem, Bölüm~\ref{sec:filtreler}'de filtreler,
+Bölüm~\ref{sec:veri}'de veri seti, Bölüm~\ref{sec:metrikler}'de metrikler,
+Bölüm~\ref{sec:sonuclar}'de sonuçlar, Bölüm~\ref{sec:hata}'de hata analizi,
+Bölüm~\ref{sec:sinir}'de sınırlılıklar ve Bölüm~\ref{sec:sonuc}'de sonuçlar
+sunulmuştur.

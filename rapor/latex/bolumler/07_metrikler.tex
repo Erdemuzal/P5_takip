@@ -1,0 +1,47 @@
+% 07_metrikler.tex - Metrikler
+
+\bolum{Metrikler}
+\label{sec:metrikler}
+
+İzleyicinin kutusu $A$, GT kutusu $B$ olmak üzere:
+\begin{align}
+\mathrm{IoU}(A,B) &= \frac{|A\cap B|}{|A\cup B|}, \\
+e(A,B) &= \sqrt{(c_x^A-c_x^B)^2 + (c_y^A-c_y^B)^2} \quad [\text{piksel}].
+\end{align}
+Yalnızca GT satırı olan kareler değerlendirilir. GT ile takip durumunun
+birleşimleri şöyle ele alınır:
+\begin{itemize}
+  \item GT var, takip OK: IoU ve merkez hatası hesaplanır.
+  \item GT var, takip LOST: IoU $=0$ sayılır; merkez hatası ortalamaya girmez.
+  \item GT boş, takip LOST: doğru davranış; IoU hesabına girmez.
+  \item GT boş, takip OK: \emph{yanlış takip} karesi.
+  \item GT var, takip OK, ama IoU $<\deger{param/kaymaesik}$: \emph{kayma}
+  karesi. Bu kareler diğer metriklerde yine ``GT var, takip OK'' sayılır;
+  kayma yalnızca ek bir sayaçtır.
+\end{itemize}
+GT'si dolu kareler kümesi $\mathcal{G}$ olmak üzere:
+\begin{align}
+\text{Başarı} &= \frac{|\{n\in\mathcal{G}: \mathrm{IoU}_n \geq \deger{param/iouesik}\}|}{|\mathcal{G}|}, \\
+\text{Hassasiyet} &= \frac{|\{n\in\mathcal{G}: e_n \leq \deger{param/merkezesik}\ \text{px}\}|}{|\mathcal{G}|}, \\
+\text{Track-loss} &= 100 \cdot \frac{\#\,\texttt{LOST}\ \text{kare}}{\#\,\text{tüm kareler}}, \\
+\text{Kayma} &= 100 \cdot \frac{|\{n\in\mathcal{G}: \texttt{OK},\ \mathrm{IoU}_n<\deger{param/kaymaesik}\}|}{|\mathcal{G}|}.
+\end{align}
+Hassasiyette kayıp kareler başarısız sayılır. Başarı eğrisi, IoU eşiği
+$\tau\in[0,1]$ değiştirilirken $\mathrm{IoU}>\tau$ olan kare oranını; eğrinin
+altındaki alan (AUC) tek sayılık özeti verir:
+$\mathrm{AUC}=\frac{1}{101}\sum_{\tau\in\{0,0{,}01,\dots,1\}} S(\tau)$.
+Hassasiyet eğrisi merkez hatası eşiğini 0--50 piksel arasında değiştirir
+\cite{wu2013otb}.
+
+\textbf{Kayma metriği neden eklendi?} Filtre deneyinde CSRT + CLAHE ile
+S1\_normal\_05 (Twinnings) videosunda track-loss belirgin biçimde azalırken
+IoU neredeyse değişmemişti. İnceleme, izleyicinin karelerin büyük kısmında
+``OK'' dediği halde kutunun hedefin üzerinde olmadığını gösterdi.
+\emph{Yanlış takip} metriği yalnızca GT'nin boş olduğu kareleri saydığı için
+bu durumu yakalayamıyordu. Kayma eşiği olarak \deger{param/kaymaesik}
+seçilmiştir: aynı boyuttaki iki kutu için bu değer, alanların yalnızca
+yaklaşık üçte biri kadar örtüşmesi demektir; başarı ölçütü olan
+\deger{param/iouesik}'in oldukça altında olduğu için biraz kaymış ama hâlâ
+hedefin üzerindeki kutular kayma sayılmaz. Metrik sonradan eklenmiş ve tüm
+koşulara kayıtlı CSV'lerden uygulanmıştır; eski metriklerin değerleri
+değişmemiştir.

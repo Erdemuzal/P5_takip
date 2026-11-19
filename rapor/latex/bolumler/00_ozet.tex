@@ -1,0 +1,35 @@
+% 00_ozet.tex - Özet ve anahtar kelimeler
+
+\begin{abstract}
+Bu çalışmada, bir videoda kullanıcının ilk karede seçtiği tek bir hedefi
+(kişi ya da nesne) kare kare izleyen, hedefin rotasını, piksel tabanlı
+hızını ve takibin kaybedildiği anları kaydeden bir takip modülü
+geliştirilmiş ve nicel olarak doğrulanmıştır. Modül, OpenCV kütüphanesindeki
+iki korelasyon filtresi tabanlı izleyiciyi (CSRT ve KCF) ortak bir arayüz
+altında kullanır; isteğe bağlı olarak Kalman filtresiyle konum tahmini ve
+şablon eşleştirmeyle yeniden tespit yapar. Sistem, normal hareket, hızlı
+hareket, kısa süreli kapanma, kadrajdan çıkıp geri girme ve kamera
+hareketi/düşük ışık senaryolarını kapsayan \deger{veri/toplam} videoluk bir
+veri seti (\deger{veri/sentetik} sentetik, \deger{veri/otb} OTB dizisi,
+\deger{veri/kendi} kendi çekimimiz) üzerinde
+ground-truth ile değerlendirilmiştir. Tüm videoların ortalamasında CSRT
+\deger{ana/CSRT/iou}, CSRT+Kalman \deger{ana/CSRTK/iou}, KCF
+\deger{ana/KCF/iou} ortalama IoU değerine ulaşmış; KCF ortalamada CSRT'den
+yaklaşık \deger{ana/hizorani} kat daha hızlı çalışmıştır. Raporun ana
+bölümünü oluşturan filtre incelemesinde, izleyicilerin içinde zaten bulunan
+filtreler (Hann penceresi, Gauss biçimli hedef, Fourier uzayında korelasyon,
+HOG türevleri, normalize çapraz korelasyon, Kalman filtresi) OpenCV kaynak
+koduna dayanarak açıklanmış; ayrıca beş ön işleme filtresinin (Gauss,
+medyan, bilateral, keskinleştirme, CLAHE) etkisi ayrı bir deneyde ve
+parametre taramasıyla ölçülmüştür. Hiçbir ön işleme filtresi tutarlı bir
+iyileşme sağlamamış; alçak geçiren filtreler ve keskinleştirme CSRT'nin
+konumlandırma isabetini düşürmüştür. Ayrıca, izleyicinin ``bulundu'' derken
+hedeften uzakta durduğu sessiz başarısızlıkları ölçmek için bir kayma
+metriği tanımlanmış; kendi çekimimizde CSRT'nin kadraj dışındaki hedefi
+``takip etmeye'' devam ettiği gösterilmiştir.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Nesne takibi, korelasyon filtresi, CSRT, KCF, Kalman filtresi, ön işleme,
+alçak geçiren filtre, yüksek geçiren filtre, OTB, OpenCV.
+\end{IEEEkeywords}

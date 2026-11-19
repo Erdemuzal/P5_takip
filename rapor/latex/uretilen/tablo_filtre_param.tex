@@ -1,0 +1,19 @@
+% Bu dosya latex_tablolari.py tarafından üretilir; elle değiştirmeyin.
+\begin{table}[!tp]
+\centering
+\footnotesize
+\caption{\MakeUppercase{Ön işleme filtreleri, parametreleri ve $640\times480$ karede tek başına ölçülen süre (ms/kare; AG: alçak geçiren)}}
+\label{tab:filtreparam}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llll}
+\toprule
+Filtre & Tür & Parametre & ms \\
+\midrule
+Gauss & Alçak geçiren & $5\times5$, $\sigma=1{,}0$ & 0{,}13 \\
+Medyan & Doğrusal olmayan, AG & $5\times5$ & 1{,}91 \\
+Bilateral & Kenar koruyan & $d=7$, $\sigma_r=\sigma_s=50$ & 16{,}50 \\
+Keskinleştirme & Yüksek frekans vurgusu & $k=1{,}0$ & 5{,}30 \\
+CLAHE & Yerel kontrast & clip $=2{,}0$, $8\times8$ & 1{,}67 \\
+\bottomrule
+\end{tabular}
+\end{table}
