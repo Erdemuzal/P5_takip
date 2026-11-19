@@ -16,6 +16,8 @@ Amaç:
     deney/<video>_<TRACKER>[_kalman].mp4          işlenmiş video (--video-kaydet ile)
     degerlendirme_sonuclari.csv                   her video ve yöntem için metrikler
     senaryo_ozeti.csv                             senaryo bazında ortalamalar
+    kaynak_ozeti.csv                              kaynak türüne göre ortalamalar
+                                                  (sentetik / OTB / kendi çekimim)
     grafikler/karsilastirma_*.png                 yöntem karşılaştırma grafikleri
     grafikler/basari_egrisi.png, hassasiyet_egrisi.png
     ornek_kareler/S1_basarili.png, S1_basarisiz.png ...   hata analizi için örnekler
@@ -130,6 +132,7 @@ def sonuc_satiri(video_adi, etiket, tracker_adi, kalman_acik, takip_csv, fps_isl
     sonuc = {
         "video": video_adi,
         "senaryo": veri_seti_listesi.senaryo_bul(video_adi),
+        "kaynak": veri_seti_listesi.kaynak_turu(video_adi),
         "yontem": etiket,
         "tracker": tracker_adi,
         "kalman": "açık" if kalman_acik else "kapalı",
@@ -145,12 +148,21 @@ def sonuc_satiri(video_adi, etiket, tracker_adi, kalman_acik, takip_csv, fps_isl
 # Özet tablolar ve grafikler
 # ---------------------------------------------------------------------------
 
+OZET_SUTUNLARI = ["ortalama_iou", "ortalama_merkez_hatasi", "basari_orani", "hassasiyet",
+                  "track_loss_yuzdesi", "yanlis_takip_sayisi", "kayma_yuzdesi", "fps_islem"]
+
+
 def senaryo_ozeti(sonuclar):
     """Sonuçların senaryo ve yöntem bazında ortalamasını alır."""
-    sutunlar = ["ortalama_iou", "ortalama_merkez_hatasi", "basari_orani", "hassasiyet",
-                "track_loss_yuzdesi", "yanlis_takip_sayisi", "kayma_yuzdesi", "fps_islem"]
-    ozet = sonuclar.groupby(["senaryo", "yontem"], sort=False)[sutunlar].mean().round(3)
+    ozet = sonuclar.groupby(["senaryo", "yontem"], sort=False)[OZET_SUTUNLARI].mean().round(3)
     ozet["video_sayisi"] = sonuclar.groupby(["senaryo", "yontem"], sort=False)["video"].count()
+    return ozet.reset_index()
+
+
+def kaynak_ozeti(sonuclar):
+    """Sonuçların kaynak türü (sentetik / OTB / kendi çekimim) ve yöntem bazında ortalaması."""
+    ozet = sonuclar.groupby(["kaynak", "yontem"], sort=False)[OZET_SUTUNLARI].mean().round(3)
+    ozet["video_sayisi"] = sonuclar.groupby(["kaynak", "yontem"], sort=False)["video"].count()
     return ozet.reset_index()
 
 
@@ -251,22 +263,23 @@ def ornek_kare_kaydet(deney, frame_no, yol, aciklama):
 def ornek_kareleri_sec(tum_kareler):
     """Her senaryo için bir başarılı ve bir başarısız örnek kare kaydeder.
 
-    Örnekler Kalman'sız yöntemlerden seçilir (önce CSRT, sonra KCF). Gerçek
-    videolar (OTB ve kendi çekimler) sentetik videolardan önce denenir.
+    Örnekler Kalman'sız yöntemlerden seçilir (önce CSRT, sonra KCF). Videolar
+    şu öncelikle denenir: önce kendi çekimlerimiz, sonra OTB, en son sentetik.
     Başarılı örnek : IoU >= 0.6 olan karelerden videonun ortasına en yakın olanı.
     Başarısız örnek: GT varken takibin kayıp olduğu, IoU'nun 0.2'nin altına
                      düştüğü veya GT boşken takibin sürdüğü ilk kare.
     """
-    kaynaklar = veri_seti_listesi.kaynak_haritasini_oku()
+    harita = veri_seti_listesi.kaynak_haritasini_oku()
+    oncelik = {"kendi çekimim": 0, "OTB": 1, "sentetik": 2}
 
-    def sentetik_mi(deney):
-        return kaynaklar.get(deney["video"]) == "sentetik"
+    def kaynak_onceligi(deney):
+        return oncelik.get(veri_seti_listesi.kaynak_turu(deney["video"], harita), 1)
 
     for kod in sorted(veri_seti_listesi.SENARYO_ACIKLAMALARI):
         adaylar = [deney for deney in tum_kareler
                    if deney["video"].upper().startswith(kod) and "Kalman" not in deney["yontem"]]
-        # sorted() sırayı korur: önce gerçek videolar (False), sonra sentetikler (True)
-        adaylar = sorted(adaylar, key=sentetik_mi)
+        # sorted() aynı öncelikteki videoların sırasını korur
+        adaylar = sorted(adaylar, key=kaynak_onceligi)
 
         # --- Başarılı örnek ---
         for deney in adaylar:
@@ -379,6 +392,8 @@ def main():
     # 2) Senaryo bazında özet tablo
     ozet = senaryo_ozeti(sonuclar)
     ozet.to_csv(os.path.join(CIKTI_KLASORU, "senaryo_ozeti.csv"), index=False, encoding="utf-8")
+    kaynak_ozeti(sonuclar).to_csv(os.path.join(CIKTI_KLASORU, "kaynak_ozeti.csv"),
+                                  index=False, encoding="utf-8")
 
     # 3) Karşılaştırma grafikleri
     grafikler = [

@@ -647,6 +647,9 @@ def sonuclari_oku():
 
     sonuclar = pd.read_csv(sonuc_yolu)
     liste = pd.DataFrame(veri_seti_listesi.liste_olustur())
+    # deney_calistir.py artık kısa kaynak türünü de yazıyor; burada ayrıntılı
+    # kaynak metni (ör. "OTB (Suv: ...)") liste.csv'den alınır
+    sonuclar = sonuclar.drop(columns=["kaynak"], errors="ignore")
     sonuclar = sonuclar.merge(liste[["video", "kaynak"]], on="video", how="left")
     return sonuclar, liste
 

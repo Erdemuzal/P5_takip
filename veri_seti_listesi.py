@@ -93,6 +93,24 @@ def gt_araligi(gt_yolu):
     return int(gt["frame"].diff().median())
 
 
+def kaynak_turu(video_adi, harita=None):
+    """Videonun kaynak türünü döndürür: "sentetik", "OTB" veya "kendi çekimim".
+
+    Kaynak haritasındaki ayrıntılı metin (ör. "OTB (Suv: OCC, IPR, OV)")
+    kısa türe indirgenir; haritada olmayan videolar "kendi çekimim" sayılır.
+
+    Örnek:
+        >>> kaynak_turu("S4_cikis_03.mp4")
+        'OTB'
+    """
+    if harita is None:
+        harita = kaynak_haritasini_oku()
+    kaynak = harita.get(video_adi, "kendi çekimim")
+    if kaynak.startswith("OTB"):
+        return "OTB"
+    return kaynak
+
+
 def senaryo_bul(video_adi):
     """Dosya adından senaryo açıklamasını bulur (bilinmiyorsa "Belirsiz")."""
     kod = video_adi[:2].upper()
