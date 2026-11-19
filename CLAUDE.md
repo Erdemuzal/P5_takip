@@ -150,12 +150,12 @@ Senaryolar: S1 normal, S2 hızlı, S3 kapanma, S4 kadrajdan çıkma, S5 kamera/�
   elle düzenlenmez), `sekiller/`. Derleme:
   `powershell -ExecutionPolicy Bypass -File rapor\latex\derle.ps1`
   (`-TablolariAtla` ile üretimi atlar) → `rapor/teknik_rapor.pdf` (19 sayfa:
-  ~16 ana metin + 3 ek). MiKTeX: `%LOCALAPPDATA%\Programs\MiKTeX\miktexind`
+  ~16 ana metin + 3 ek). MiKTeX: `%LOCALAPPDATA%\Programs\MiKTeX\miktex\bin\x64`
   (bash oturumunda PATH'e elle eklenmeli; `pdftoppm`/`pdffonts` da orada).
 - **Bölümlerde deney sayısı elle yazılmaz**: `\deger{anahtar}` (eksikse
   kırmızı `??anahtar??`, derleme sonunda "EKSIK DEGER SAYISI"). Yeni sayı
   gerekirse `latex_tablolari.py`'de `\degerTanimla` üret.
-- Bölüm başlığı `olum{}` (`\MakeUppercase`; `\section` küçük büyük harfte
+- Bölüm başlığı `\bolum{}` (`\MakeUppercase`; `\section` küçük büyük harfte
   noktasız İ verir); tablo başlıkları da `\MakeUppercase` ile. Eksi işareti
   `$-$` (`\textminus` Type 3 bitmap font üretir), ondalık `{,}`.
 - `\kendin{}` / `\dogrula{}` kırmızı işaretler; derleme sayılarını yazar.
