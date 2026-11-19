@@ -80,6 +80,8 @@ LR düşük çözünürlük.
 - Telefonla çekilen videolar `videolar/` klasörüne `S<no>_<ad>_<sıra>.mp4`
   biçiminde konur (örn. `S1_normal_06.mp4`).
 - GT, `gt_etiketle.py` aracıyla elle etiketlenir (varsayılan: her 10 karede bir).
+  S4_cikis_06 ve S4_cikis_07 etiketleri görsel olarak gözden geçirildi ve 3
+  kare sonradan düzeltildi; ayrıntılar `ground_truth/DUZELTMELER.md`.
 - `veri_seti/kaynak_haritasi.csv` dosyasında bulunmayan videolar listede
   otomatik olarak "kendi çekimim" olarak görünür.
 - Ham telefon videoları `kendi_videolar_ham/` klasöründe durur (GitHub'a
