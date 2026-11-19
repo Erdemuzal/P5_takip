@@ -103,6 +103,9 @@ Senaryolar: S1 normal, S2 hızlı, S3 kapanma, S4 kadrajdan çıkma, S5 kamera/�
 - `deney_calistir.py` artık `kaynak` sütunu ve `ciktilar/kaynak_ozeti.csv`
   (sentetik / OTB / kendi çekimim) yazar; örnek karelerde öncelik kendi
   çekim > OTB > sentetik. `veri_seti_listesi.kaynak_turu()` kısa türü verir.
+  Başarısız örnekte hata türü önceliği: yanlış takip > kayma > kayıp
+  (`basarisiz_kare_bul`); `--sadece-ornekler` yalnızca örnek kareleri üretir.
+  S4 başarısız örneği: S4_cikis_07, CSRT, kare 220 (hedef kadraj dışında).
 - Tüm deney betiklerinde `--devam` = takibi tekrarlama, metrikleri kayıtlı
   CSV'den yeniden hesapla, işlem hızını önceki ölçümden al.
 - `on_isle(kare, filtre_adi, parametre=None)`: parametre yalnızca tarama için

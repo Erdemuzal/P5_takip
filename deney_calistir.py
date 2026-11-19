@@ -27,6 +27,7 @@ Amaç:
     python deney_calistir.py --video-kaydet        (işlenmiş videoları da kaydet)
     python deney_calistir.py --filtre S3           (yalnızca adı S3 içeren videolar)
     python deney_calistir.py --devam               (yalnızca eksik deneyleri çalıştır)
+    python deney_calistir.py --sadece-ornekler     (yalnızca örnek kareleri yeniden üret)
 
 Kaldığı yerden devam (--devam):
     Takip CSV'si ciktilar/deney/ altında bulunan ve sonucu önceki
@@ -266,8 +267,14 @@ def ornek_kareleri_sec(tum_kareler):
     Örnekler Kalman'sız yöntemlerden seçilir (önce CSRT, sonra KCF). Videolar
     şu öncelikle denenir: önce kendi çekimlerimiz, sonra OTB, en son sentetik.
     Başarılı örnek : IoU >= 0.6 olan karelerden videonun ortasına en yakın olanı.
-    Başarısız örnek: GT varken takibin kayıp olduğu, IoU'nun 0.2'nin altına
-                     düştüğü veya GT boşken takibin sürdüğü ilk kare.
+    Başarısız örnek: hata türü önceliğine göre seçilir; önce tüm aday
+                     videolarda (kaynak önceliği sırasıyla) aranır, bulunamazsa
+                     bir sonraki türe geçilir:
+                       1) yanlış takip : GT boş ama takip "OK" (hedef kadraj
+                                         dışındayken takip sürüyor)
+                       2) kayma        : GT var, takip "OK" ama IoU < 0.2
+                       3) kayıp        : GT var ama takip "LOST"
+                     Seçilen türün o videodaki ilk karesi kullanılır.
     """
     harita = veri_seti_listesi.kaynak_haritasini_oku()
     oncelik = {"kendi çekimim": 0, "OTB": 1, "sentetik": 2}
@@ -295,21 +302,58 @@ def ornek_kareleri_sec(tum_kareler):
             break
 
         # --- Başarısız örnek ---
-        for deney in adaylar:
-            kareler = deney["kareler"]
-            kotu = kareler[kareler["durum"].isin(["kayip", "yanlis_takip", "kayma"])]
-            if len(kotu) == 0:
-                continue
-            secilen = kotu.iloc[0]
-            if secilen["durum"] == "kayip":
-                aciklama = "Başarısız: hedef görünüyor ama takip kaybedildi (LOST)"
-            elif secilen["durum"] == "yanlis_takip":
+        secim = basarisiz_kare_bul(adaylar)
+        if secim is not None:
+            deney, secilen = secim
+            if secilen["durum"] == "yanlis_takip":
                 aciklama = "Başarısız: hedef görünmüyor ama takip sürüyor (yanlış takip)"
-            else:
+            elif secilen["durum"] == "kayma":
                 aciklama = f"Başarısız: kutu hedeften kaymış, IoU = {secilen['iou']:.2f}"
+            else:
+                aciklama = "Başarısız: hedef görünüyor ama takip kaybedildi (LOST)"
             ornek_kare_kaydet(deney, int(secilen["frame"]),
                               os.path.join(ORNEK_KLASORU, f"{kod}_basarisiz.png"), aciklama)
-            break
+
+
+# Başarısız örnek seçiminde hata türlerinin önceliği (en önemlisi başta)
+BASARISIZ_ONCELIGI = ["yanlis_takip", "kayma", "kayip"]
+
+
+def basarisiz_kare_bul(adaylar):
+    """Aday deneyler arasında hata türü önceliğine göre bir başarısız kare bulur.
+
+    Girdi:
+        adaylar (list[dict]): kaynak önceliğine göre sıralanmış deneyler
+            (her biri "kareler" tablosunu içerir).
+
+    Çıktı:
+        tuple | None: (deney, kare_satiri) veya hiç hata yoksa None.
+    """
+    for durum in BASARISIZ_ONCELIGI:
+        for deney in adaylar:
+            kareler = deney["kareler"]
+            bulunan = kareler[kareler["durum"] == durum]
+            if len(bulunan) > 0:
+                return deney, bulunan.iloc[0]
+    return None
+
+
+def ornekleri_yeniden_uret():
+    """Yalnızca örnek kareleri, kayıtlı sonuçlardan yeniden üretir.
+
+    Takip yeniden çalıştırılmaz ve metrik tabloları değiştirilmez;
+    degerlendirme_sonuclari.csv ve kayıtlı takip CSV'leri okunur.
+    """
+    sonuclar = pd.read_csv(os.path.join(CIKTI_KLASORU, "degerlendirme_sonuclari.csv"))
+    tum_kareler = []
+    for _, satir in sonuclar.iterrows():
+        gt_yolu = veri_seti_listesi.gt_yolu_bul(satir["video"])
+        tum_kareler.append({"video": satir["video"], "yontem": satir["yontem"],
+                            "kareler": dogrulama.kare_karsilastir(satir["takip_csv"], gt_yolu),
+                            "takip_csv": satir["takip_csv"]})
+    os.makedirs(ORNEK_KLASORU, exist_ok=True)
+    ornek_kareleri_sec(tum_kareler)
+    print(f"Örnek kareler yeniden üretildi: {ORNEK_KLASORU}/")
 
 
 # ---------------------------------------------------------------------------
@@ -337,9 +381,15 @@ def main():
                              help="İşlenmiş videoları da kaydet (daha yavaş)")
     ayristirici.add_argument("--filtre", default="",
                              help="Yalnızca adı bu metni içeren videoları çalıştır")
+    ayristirici.add_argument("--sadece-ornekler", action="store_true",
+                             help="Takip yapmadan yalnızca örnek kareleri yeniden üret")
     ayristirici.add_argument("--devam", action="store_true",
                              help="Çıktısı zaten bulunan deneyleri atla, yalnızca eksikleri çalıştır")
     args = ayristirici.parse_args()
+
+    if args.sadece_ornekler:
+        ornekleri_yeniden_uret()
+        return
 
     onceki_sonuclar = onceki_sonuclari_oku() if args.devam else {}
 

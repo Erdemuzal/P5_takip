@@ -208,6 +208,9 @@ yeniden hesaplar ve işlem hızını önceki ölçümden alır; yarıda kalan bi
 çalıştırmayı sürdürmek, yeni video eklemek veya yeni bir metriği eski
 koşulara uygulamak için). Aynı `--devam` davranışı `kcf_esik_deneyi.py`,
 `filtre_deneyi.py` ve `parametre_taramasi.py` için de geçerlidir.
+`--sadece-ornekler`: takip yapmadan, kayıtlı sonuçlardan yalnızca
+`ornek_kareler/` görsellerini yeniden üretir. Başarısız örnekte öncelik
+sırası: yanlış takip (GT boş + OK) > kayma (GT var + OK + IoU < 0.2) > kayıp (LOST).
 
 ### Ek deney: KCF kayıp eşiği
 
