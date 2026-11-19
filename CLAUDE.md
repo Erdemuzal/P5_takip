@@ -91,16 +91,25 @@ Senaryolar: S1 normal, S2 hızlı, S3 kapanma, S4 kadrajdan çıkma, S5 kamera/�
 - CSRT kayıptan sonra neredeyse hiç toparlanmaz (175 Kalman'sız koşudan 1'i).
 - **Kayma metriği** (`dogrulama.KAYMA_IOU_ESIGI = 0.2`): GT var + OK + IoU < 0.2
   kareleri; `kayma_yuzdesi`. Eski metrik tanımları değişmedi (kayma kareleri
-  yine "GT var + OK" sayılır). Ana deney ortalaması: CSRT %0.37, CSRT+Kalman
-  %3.11, KCF %0.00, KCF+Kalman %4.34 (yeniden tespit bazen yanlış yere
-  kilitleniyor: Biker %52-60). Twinnings + CSRT + CLAHE: %44.8.
+  yine "GT var + OK" sayılır). Ana deney ortalaması (27 video): CSRT %2.21,
+  CSRT+Kalman %4.76, KCF %0.09, KCF+Kalman %4.11 (yeniden tespit bazen yanlış
+  yere kilitleniyor: Biker %52-60). Twinnings + CSRT + CLAHE: %44.8.
+- **Kendi çekimler (S4_cikis_06/07):** S4_cikis_07'de CSRT, hedef kadraj
+  dışındaki 21 GT karesinin hepsinde "OK" diyor (yanlış takip 21, track-loss
+  %0, kayma %43.9); KCF doğru biçimde "kayıp" diyor. İlk kez yanlis_takip > 0.
+  Filtreler bunu çözmedi (gauss/bilateral/clahe 21, medyan 11, keskin. 10).
+  Bu videolarda Kalman yeniden tespiti hiç tetiklenmedi. Büyük hedef + yüksek
+  çözünürlük: KCF burada CSRT'den hızlı değil (13-16 vs 11-25 kare/s).
+- `deney_calistir.py` artık `kaynak` sütunu ve `ciktilar/kaynak_ozeti.csv`
+  (sentetik / OTB / kendi çekimim) yazar; örnek karelerde öncelik kendi
+  çekim > OTB > sentetik. `veri_seti_listesi.kaynak_turu()` kısa türü verir.
 - Tüm deney betiklerinde `--devam` = takibi tekrarlama, metrikleri kayıtlı
   CSV'den yeniden hesapla, işlem hızını önceki ölçümden al.
 - `on_isle(kare, filtre_adi, parametre=None)`: parametre yalnızca tarama için
   (gauss: σ, çekirdek yarıçapı = 2σ; clahe: clipLimit); None = varsayılan.
-- Parametre taraması: sonuç değişmedi. Hafif ayarlar ≈ nötr, güçlü ayarlar
-  CSRT'ye zarar (CLAHE clip 4.0: −0.050, CarDark −0.33). CSRT + CLAHE'nin
-  +0.015'i yalnızca clip 2.0'da var (Suv'a bağlı, ayara çok duyarlı).
+- Parametre taraması (27 video): sonuç değişmedi. Hafif ayarlar ≈ nötr,
+  güçlü ayarlar CSRT'ye zarar (CLAHE clip 4.0: −0.035, CarDark −0.33). CSRT +
+  CLAHE'nin +0.017'si yalnızca clip 2.0'da var (Suv'a bağlı, ayara duyarlı).
 - Ayrı çalıştırmalar arasında fps ≈ %5-10 oynuyor; fps yalnızca aynı
   çalıştırma içinde karşılaştırılmalı.
 - OpenCV bilateralFilter (8 bit, 3 kanal): renk uzaklığı = |Δb|+|Δg|+|Δr| (L1),
@@ -110,8 +119,12 @@ Senaryolar: S1 normal, S2 hızlı, S3 kapanma, S4 kadrajdan çıkma, S5 kamera/�
 
 ## Durum
 
-- Tamamlanan: çekirdek modüller, GUI/CLI, 25 videoluk veri seti (10 sentetik +
-  15 OTB), 100 deney koşusu, KCF eşik deneyi, docx/pptx taslakları, demo planı.
+- **Veri seti son haliyle tamam: 27 video** (10 sentetik + 15 OTB + 2 kendi
+  çekim; kendi çekimler yalnızca S4: S4_cikis_06, S4_cikis_07; başka kendi
+  video olmayacak). Senaryo başına 5 video, S4'te 7.
+- Tamamlanan: çekirdek modüller, GUI/CLI, 108 ana deney koşusu (27 × 4), KCF
+  eşik deneyi (81), filtre deneyi (324), parametre taraması (324),
+  docx/pptx taslakları (25 videoluk eski sonuçlarla), demo planı.
 - Ön işleme filtresi çalışması tamamlandı: `on_isleme.py`, GUI/CLI
   entegrasyonu, 300 koşuluk `filtre_deneyi.py`, `filtre_gorselleri.py`,
   `rapor/FILTRELER.md` (Bölüm A: sistem içindeki filtreler, Bölüm B: ölçülen
@@ -120,11 +133,13 @@ Senaryolar: S1 normal, S2 hızlı, S3 kapanma, S4 kadrajdan çıkma, S5 kamera/�
   parametre taraması (300 koşu) yapıldı; FILTRELER.md B.1, B.4, B.6, B.7,
   B.8 (tarama), B.9 ve A.10 güncellendi. docx/pptx kayma metriğini henüz
   içermiyor (yeniden üretilmeleri gerekir).
+- Tüm deneyler 27 videoya güncellendi (`--devam`; eski koşular tekrarlanmadı,
+  sayıları değişmedi); FILTRELER.md 27 videoya göre güncellendi, kendi
+  çekimler için B.9 eklendi. docx/pptx henüz yeniden üretilmedi.
 
 ## Yapılacaklar (kullanıcı)
 
-- Kendi telefon videolarını çekip `gt_etiketle.py` ile etiketlemek, sonra
-  `deney_calistir.py --devam` ve taslak üreticilerini yeniden çalıştırmak.
+- docx/pptx taslaklarını 27 videoyla yeniden üretmek (kullanıcı isteyince).
 - Rapordaki `[BURAYI KENDİ CÜMLELERİNLE YAZ]` ve `[DOĞRULA]` yerleri.
 - Sunum provası (`rapor/DEMO_PLANI.md`).
 - LaTeX rapor (sonraki adım; henüz başlanmadı). Filtreler bölümü için kaynak:
