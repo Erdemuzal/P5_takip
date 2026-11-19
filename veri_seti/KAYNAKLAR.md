@@ -82,3 +82,15 @@ LR düşük çözünürlük.
 - GT, `gt_etiketle.py` aracıyla elle etiketlenir (varsayılan: her 10 karede bir).
 - `veri_seti/kaynak_haritasi.csv` dosyasında bulunmayan videolar listede
   otomatik olarak "kendi çekimim" olarak görünür.
+- Ham telefon videoları `kendi_videolar_ham/` klasöründe durur (GitHub'a
+  yüklenmez) ve değiştirilmez. `videolar/` klasörüne konan sürümler OpenCV
+  ile hazırlanır: baştaki boş kısım kırpılır (ilk karede hedef tamamen
+  görünür olsun diye), sabit 30 fps'ye çevrilir (60 fps kaynakta zaman
+  damgasına göre en yakın kare seçilir), özgün çözünürlük korunur, ses
+  atılır, codec `mp4v`. Her videonun özgün dosya adı, kırpma noktası ve fps
+  dönüşümü `veri_seti/kendi_cekimler.csv` dosyasında kayıtlıdır.
+
+| Video | Özgün dosya | Kırpma başlangıcı | FPS dönüşümü |
+|---|---|---|---|
+| S4_cikis_06.mp4 | S4.1_cikip_girme.mp4.mp4 | kare 36 (1.200 s) | 30 → 30 (birebir) |
+| S4_cikis_07.mp4 | S4.2_cikip_girme.mp4.mp4 | kare 120 (2.002 s) | 59.97 (değişken) → 30 |
