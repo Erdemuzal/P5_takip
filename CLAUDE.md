@@ -18,6 +18,7 @@ iskeleti olarak açıldı; grup / "N. kişi" ifadeleri kaldırıldı, geri eklen
   sabitleyerek ekle.
 - Videolar (`videolar/`), ham veri (`veri_seti/ham/`) ve çıktılar (`ciktilar/`)
   GitHub'a yüklenmez. GT CSV'leri, `veri_seti/liste.csv`, rapor taslakları yüklenir.
+- `kendi_videolar_ham/`: telefonla çekilen ham (işlenmemiş) kendi videolarımız; GitHub'a yüklenmez, yalnızca `.gitkeep` depoda.
 - Her anlamlı adımdan sonra test et ve anlamlı mesajla commit et.
 - Ağır deneyleri (fps ölçen) arka planda ve tek başına çalıştır; aynı anda
   başka ağır iş çalıştırma, yoksa işlem hızı ölçümü bozulur.

@@ -11,6 +11,8 @@ videolar/*
 !videolar/.gitkeep
 ciktilar/*
 !ciktilar/.gitkeep
+kendi_videolar_ham/*
+!kendi_videolar_ham/.gitkeep
 
 # Video dosyaları (her yerde)
 *.mp4
