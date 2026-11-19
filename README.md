@@ -161,6 +161,21 @@ Her 10 karede bir kare gösterilir. Fareyle hedefin çevresine kutu çizin.
 Etiketler her adımda kaydedilir; araç yeniden çalıştırıldığında kaldığı
 yerden devam eder.
 
+**Belirli kareleri yeniden etiketleme:** etiketlenmiş bir videoda yalnızca
+bazı kareleri düzeltmek için `--kare` kullanın:
+
+```powershell
+python gt_etiketle.py videolar\S4_cikis_07.mp4 --kare 210 550
+```
+
+Yalnızca bu kareler açılır (GT dosyasında bulunmaları gerekir; yoksa hata
+verir). Mevcut kutu sarı renkte veya "boş" olarak gösterilir. Fareyle yeni
+kutu çizip ENTER ile onaylayın, `b` ile boş yapın, `s` ile mevcut etiketi
+koruyun, `q` ile çıkın. Yazmadan önce dosyanın yedeği
+`ground_truth/yedekler/` klasörüne alınır (GitHub'a yüklenmez); yalnızca
+değişen satırlar yeniden yazılır, diğer satırlar ve sıraları aynen kalır.
+Yapılan düzeltmeler `ground_truth/DUZELTMELER.md` dosyasına not edilmelidir.
+
 ### 4) Veri seti listesini güncelleme
 
 ```powershell

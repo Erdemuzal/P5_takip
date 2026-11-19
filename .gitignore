@@ -24,3 +24,6 @@ veri_seti/ham/
 
 # Office geçici kilit dosyaları
 ~$*
+
+# gt_etiketle.py --kare yedekleri (GitHub'a yüklenmez)
+ground_truth/yedekler/
