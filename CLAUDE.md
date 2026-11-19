@@ -161,7 +161,8 @@ Senaryolar: S1 normal, S2 hızlı, S3 kapanma, S4 kadrajdan çıkma, S5 kamera/�
 - `\kendin{}` / `\dogrula{}` kırmızı işaretler; derleme sayılarını yazar.
   Tüm işaretler grup ağzından ("biz") dolduruldu, şu an 0 / 0; yeni işaret
   eklenmemeli. Kendi çekim bilgileri (kullanıcıdan): iPhone (model yok),
-  videodaki kişiler grup dışından gönüllüler, isim/yer/tarih verilmez;
+  telefon elde tutuldu (tripod yok, hafif sarsıntı var; etkisi ölçülmedi),
+  videodaki kişiler grup dışından, isim/yer/tarih verilmez;
   konuyu grup filtreleme ve Fourier'i daha iyi anlamak için kendisi seçti.
   Lewis 1995: sayfa numaraları yalnızca ikincil kaynaklarda, sayfasız atıf.
   Deney bilgisayarı: i7-1165G7, 16 GB DDR4-3200, Windows 11 Home.
