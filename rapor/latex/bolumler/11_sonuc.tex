@@ -36,5 +36,17 @@ eklenmesi; derin öğrenme tabanlı bir tespit modeliyle otomatik başlatma ve
 yeniden tespit; çoklu hedef takibi; tüm senaryolarda kendi çekimlerle daha
 büyük bir veri seti.
 
-\kendin{Projeden ne öğrendiğinizi ve ekip olarak ana sonucunuzu iki-üç
-cümleyle yazın.}
+Bu projeden çıkardığımız temel ders, bir izleyicinin başarımını tek bir
+sayıyla değerlendirmenin yanıltıcı olduğudur: track-loss'u azaltan her
+değişiklik (Kalman, CLAHE, eşiği düşürmek) bir iyileşme değil, bazen
+yalnızca kaybın gizlenmesidir. Filtreleme ve Fourier dönüşümünü daha iyi
+anlamak amacıyla başladığımız çalışmada, korelasyon filtrelerinin frekans
+uzayında nasıl çalıştığını ve alçak geçiren ön işlemenin CSRT'nin
+konumlandırma isabetini neden düşürdüğünü ölçümlerle görmüş olduk. Ekip
+olarak ana sonucumuz, klasik korelasyon filtresi izleyicilerinin kontrollü
+koşullarda yeterince hızlı ve doğru olduğu, ancak hedef kadrajdan
+çıktığında güvenilir bir kayıp bildirimi için ek bir doğrulama
+mekanizmasına ihtiyaç duyduğudur. Çalışmamızın en zayıf yanı veri setinin
+küçüklüğü ve kendi çekimlerimizin yalnızca iki videodan oluşmasıdır; bu
+nedenle bulgularımızı genel sonuçlar olarak değil, bu veri setine ilişkin
+gözlemler olarak sunuyoruz.

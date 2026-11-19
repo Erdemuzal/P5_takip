@@ -105,6 +105,50 @@ hesaplamasının yapıldığı bölge hedef boyutuyla birlikte büyür. CSRT ise
 arama parçasını her zaman sabit bir şablon boyutuna (200) ölçekler; işlem
 yükü hedef boyutundan büyük ölçüde bağımsızdır.
 
-\kendin{Hata analizini kendi gözlemlerinizle tamamlayın: işlenmiş videoları
-izleyerek her senaryodaki başarısızlığın nedenini kendi cümlelerinizle
-açıklayın.}
+\subsection{Gözlemlerimiz}
+Başarısız örnek kareleri ve ilgili videoların sonuçlarını incelediğimizde
+şu gözlemlere vardık:
+\begin{itemize}
+  \item \textbf{S1:} \deger{ornek/S1/kotuvideo}'te kişinin vücut pozu hızla
+  değişmektedir; kare \deger{ornek/S1/kotukare}'de kollar başın üzerindedir
+  ve görünüm ilk karedeki hedeften belirgin biçimde farklıdır. KCF'nin
+  yanıt tepesinin eşiğin altına inmesinde bu görünüm değişiminin de payı
+  olduğunu düşünüyoruz. KCF bu kayıptan sonra büyük ölçüde toparlanamamıştır
+  (track-loss \deger{video/S1normal03/KCF/loss}\%); CSRT ise aynı videoda
+  hiç kayıp bildirmemiştir (IoU \deger{video/S1normal03/CSRT/iou}).
+  \item \textbf{S2:} \deger{ornek/S2/kotuvideo}'te hedef, ip atlayan bir
+  kişinin yüzüdür; yüz her karede büyük bir dikey yer değiştirme yapar ve
+  bulanıklaşır. KCF daha kare \deger{ornek/S2/kotukare}'te kaybetmiş ve
+  videonun \deger{video/S2hizli03/KCF/loss}\%'unda kayıp kalmıştır.
+  \item \textbf{S3:} \deger{ornek/S3/kotuvideo}'ün kare
+  \deger{ornek/S3/kotukare}'inde hedef bir direğin arkasında tamamen
+  kapanmıştır; GT kutusu hedefin görünmeyen konumunu işaretlerken CSRT
+  kutusu direğin kenarında kalmıştır. Bu kayma kısa sürelidir: CSRT, hedef
+  direğin arkasından çıktıktan sonra onu yeniden yakalamış ve videonun
+  genelinde kayma \deger{video/S3kapanma03/CSRT/kayma}\% ile sınırlı
+  kalmıştır (IoU \deger{video/S3kapanma03/CSRT/iou}). Tam kapanma
+  karelerinde hedef görünmediğinden, bu karelerdeki kaymanın bir kısmı
+  izleyicinin değil metriğin doğasından kaynaklanmaktadır.
+  \item \textbf{S4:} İki kendi çekimimizde CSRT zıt biçimde başarısız
+  olmuştur. S4\_cikis\_06'da hedef kadrajdan çıktıktan sonra kayıp bildirmiş
+  ve hedef geri girdiğinde onu yeniden bulamamıştır (track-loss
+  \deger{video/S4cikis06/CSRT/loss}\%); S4\_cikis\_07'de ise hiç kayıp
+  bildirmemiştir. Olası bir açıklama arka plandır: düz duvar önünde hedef
+  çıktığında yanıt tepesi eşiğin altına düşerken, dokulu ağaç ve zemin
+  bölgesi eşiği aşacak kadar güçlü bir yanıt üretmektedir. Bu açıklama
+  yalnızca iki videoya dayandığı için bir hipotez olarak
+  değerlendirilmelidir.
+  \item \textbf{S5:} \deger{ornek/S5/kotuvideo}'te karanlık bir yolda önde
+  giden araç izlenmektedir; sahnede farlar ve sokak ışıkları hedeften
+  daha parlaktır. KCF bu koşullarda kare \deger{ornek/S5/kotukare}'de kayıp
+  bildirmiştir. Kalman ile track-loss
+  \deger{video/S5kamera03/KCF/loss}\%'ten
+  \deger{video/S5kamera03/KCFK/loss}\%'ye inmiş, ancak kayma
+  \deger{video/S5kamera03/KCFK/kayma}\%'e çıkmıştır.
+\end{itemize}
+Genel örüntü şudur: KCF'nin başarısızlıkları çoğunlukla hedef görünürken
+erken bildirilen kayıplardır, yani ``gürültülü'' başarısızlıklardır; CSRT'nin
+başarısızlıkları ise kayma ve yanlış takip biçiminde ortaya çıkar ve
+yalnızca GT ile fark edilebilir. Bir uygulamada CSRT'nin ``OK'' kararına
+ek bir doğrulama olmadan güvenilmemesi gerektiğini bu nedenle
+düşünüyoruz.

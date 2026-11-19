@@ -50,8 +50,23 @@ $\rightarrow$ \deger{senaryo/S4/CSRTK/iou}). İşlem hızları
 \input{uretilen/sekil_karsilastirma_kayma}
 \input{uretilen/sekil_karsilastirma_fps}
 
-\kendin{Ana deney sonuçlarını kendi cümlelerinizle yorumlayın: hangi
-izleyiciyi hangi durumda önerirsiniz?}
+\textbf{Önerimiz:} Doğruluğun öncelikli olduğu uygulamalarda CSRT+Kalman'ı
+öneriyoruz: ortalama IoU ve AUC'de en iyi yöntemdir ve veri setinin
+ortalamasında \deger{ana/CSRTK/fps} kare/s ile 30~fps videolardan hızlı
+çalışmıştır. Ancak yüksek çözünürlüklü kendi çekimlerimizde hızı
+\deger{kaynak/kendi/CSRTK/fps} kare/s'ye düştüğünden, bu çözünürlükte
+gerçek zamanlı çalışma için karelerin küçültülmesi gerekebilir. Bu öneriyi
+iki çekinceyle yapıyoruz. Birincisi, yeniden tespit kayma yüzdesini
+artırmaktadır; yanlış bir kutunun maliyetinin yüksek olduğu bir uygulamada
+(ör. bir kişinin rotasının kaydedilmesi) Kalman'sız CSRT daha güvenli
+olabilir. İkincisi, kendi çekimimizde CSRT kadraj dışındaki hedefi ``takip
+etmeye'' devam etmiştir; hedefin kaybolduğunun bilinmesi önemliyse CSRT'nin
+kayıp kararına tek başına güvenilmemelidir. KCF'yi ise yalnızca işlem
+gücünün çok kısıtlı olduğu, hedefin küçük ve çözünürlüğün düşük olduğu
+durumlarda öneriyoruz. Varsayılan eşikle kayıp oranı çok yüksek olduğundan
+KCF, Kalman ile birlikte ya da daha düşük bir eşikle kullanılmalıdır; bu
+seçeneklerin ikisi de kayma ve yanlış takip riskini artırır
+(Bölüm~\ref{sec:kcfesik}).
 
 \subsection{Kaynak türüne göre sonuçlar}
 

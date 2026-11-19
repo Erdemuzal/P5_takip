@@ -54,8 +54,20 @@ etikete hedefin görünen parçası için kutu verilmiştir). Düzeltmeler eski
 ve yeni değerleriyle \texttt{ground\_truth/DUZELTMELER.md} dosyasında
 kayıtlıdır.
 
-\kendin{Kendi videolarınızı nerede, hangi telefonla ve nasıl çektiğinizi
-(kadraj, kişinin kadrajdan çıkış biçimi) kısaca anlatın.}
+Videoları bir iPhone telefonla, grup dışından iki gönüllüyü çekerek
+kaydettik. S4\_cikis\_06 bir oturma odasında (iç mekân), S4\_cikis\_07
+ağaçlı, zemini taş döşeli bir avluda gün ışığında (dış mekân) çekilmiştir.
+İki çekimde de kameranın konumu ve açısı çekim boyunca değiştirilmemiş;
+kişi, ayakları kadrajın alt kenarının dışında kalacak biçimde görüntülenmiştir.
+S4\_cikis\_06'da kişi önce sağa yürüyüp geri dönmekte, sol kenardan kadrajı
+terk etmekte ve kısa süre sonra aynı kenardan geri girmektedir.
+S4\_cikis\_07'de kişi biri sağ, biri sol kenardan olmak üzere iki kez
+kadrajdan çıkıp geri girer; hedefin görünmediği GT karesi sayısı
+S4\_cikis\_07'de \deger{gt/S4cikis07/bos}, S4\_cikis\_06'da
+\deger{gt/S4cikis06/bos}'dir. Arka plan S4\_cikis\_06'da büyük ölçüde düz
+duvar ve mobilyalardan, S4\_cikis\_07'de ise dokulu ağaçlardan ve taş
+zeminden oluşur; bu farkın izleyici davranışına olası etkisi
+Bölüm~\ref{sec:hata}'de tartışılmıştır.
 
 \subsection{Deney protokolü}
 Ana deneyde her video dört yöntemle çalıştırılmıştır: CSRT, CSRT+Kalman,
@@ -67,8 +79,14 @@ Ek deneyler: KCF kayıp eşiği deneyi (\deger{veri/kosuesik} koşu), ön işlem
 filtresi deneyi (\deger{veri/kosufiltre} koşu) ve parametre taraması
 (\deger{veri/kosutarama} koşu). Yeni videolar eklenirken önceki koşular
 tekrarlanmamış, metrikler kayıtlı takip CSV'lerinden yeniden
-hesaplanmıştır. Yazılım: Python, OpenCV (\texttt{opencv-contrib-python}
-5.0).
+hesaplanmıştır.
 
-\kendin{Deneylerin çalıştırıldığı bilgisayarın işlemcisini, belleğini ve
-işletim sistemini yazın.}
+Tüm deneyleri aynı dizüstü bilgisayarda çalıştırdık: Intel Core i7-1165G7
+işlemci (4 çekirdek, 8 iş parçacığı, 2{,}8~GHz temel frekans), 16~GB
+DDR4-3200 bellek ($2\times8$~GB), Windows~11 Home (64 bit, sürüm
+10.0.26200). Yazılım ortamı Python 3.14.2, \texttt{opencv-contrib-python}
+5.0.0.93, NumPy 2.4.6, pandas 3.1.0 ve Matplotlib 3.11.2'den oluşur;
+sürümler \texttt{requirements.txt} dosyasında sabitlenmiştir. İzleyiciler
+yalnızca işlemci üzerinde çalışır; ekran kartı hızlandırması
+kullanılmamıştır. İşlem hızı ölçümünün bozulmaması için hız ölçen
+deneyleri tek başına, bilgisayarda başka ağır bir iş çalışmazken yürüttük.

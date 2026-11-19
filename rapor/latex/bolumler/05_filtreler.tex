@@ -288,8 +288,21 @@ hesap yapar), bilateral \deger{sure640/bilateral}~ms sürmüştür. Varsayılan�
 \input{uretilen/sekil_iou_farki_kcf}
 \input{uretilen/sekil_hiz_maliyeti}
 
-\kendin{Filtre sonuçlarını ekip olarak yorumlayın: bir güvenlik
-uygulamasında hangi filtreyi ve neden seçerdiniz?}
+\textbf{Değerlendirmemiz:} Bir güvenlik uygulaması için seçim yapmamız
+gerekseydi ön işleme filtresi kullanmamayı (\emph{yok}) seçerdik. Bunun üç
+nedeni vardır. (i) Ölçtüğümüz hiçbir filtre IoU'yu tutarlı biçimde
+artırmamıştır; ortalama etkiler videolar arasındaki farkın yanında küçük
+kalmıştır. (ii) Ortalaması pozitif olan tek filtre olan CLAHE'nin kazancı
+birkaç videoya ve tek bir parametre değerine bağlıdır (aşağıdaki parametre
+taraması); üstelik Twinnings'te kaybı gizleyerek kayma yüzdesini
+\deger{fvideo/S1normal05/CSRT/clahe/kayma}\%'e çıkarmıştır. Bir güvenlik
+uygulamasında izleyicinin hedefi kaybettiğini bildirmesi, kutunun yanlış
+yerde ``OK'' demesinden daha güvenlidir. (iii) Her filtre kare başına ek
+süre getirir. Düşük ışıklı bir kamera için CLAHE'nin sınanmaya değer
+olduğunu düşünüyoruz; ancak ölçümlerimiz bunu desteklememektedir (CarDark'ta
+CSRT \deger{fvideo/S5kamera03/CSRT/clahe/fark}). Bu nedenle CLAHE ancak
+uygulamanın kendi kamerasından alınan videolarla yeniden ölçülüp yarar
+gösterirse benimsenmelidir.
 
 \subsubsection{Parametre taraması}
 Sonuçların tek bir parametre değerine bağlı olmadığını görmek için Gauss

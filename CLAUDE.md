@@ -149,8 +149,8 @@ Senaryolar: S1 normal, S2 hızlı, S3 kapanma, S4 kadrajdan çıkma, S5 kamera/�
   Crossref ile doğrulandı; uydurma DOI/sayfa yok), `uretilen/` (üretilir,
   elle düzenlenmez), `sekiller/`. Derleme:
   `powershell -ExecutionPolicy Bypass -File rapor\latex\derle.ps1`
-  (`-TablolariAtla` ile üretimi atlar) → `rapor/teknik_rapor.pdf` (19 sayfa:
-  ~16 ana metin + 3 ek). MiKTeX: `%LOCALAPPDATA%\Programs\MiKTeX\miktex\bin\x64`
+  (`-TablolariAtla` ile üretimi atlar) → `rapor/teknik_rapor.pdf` (20 sayfa:
+  ~17 ana metin + 3 ek). MiKTeX: `%LOCALAPPDATA%\Programs\MiKTeX\miktex\bin\x64`
   (bash oturumunda PATH'e elle eklenmeli; `pdftoppm`/`pdffonts` da orada).
 - **Bölümlerde deney sayısı elle yazılmaz**: `\deger{anahtar}` (eksikse
   kırmızı `??anahtar??`, derleme sonunda "EKSIK DEGER SAYISI"). Yeni sayı
@@ -159,14 +159,20 @@ Senaryolar: S1 normal, S2 hızlı, S3 kapanma, S4 kadrajdan çıkma, S5 kamera/�
   noktasız İ verir); tablo başlıkları da `\MakeUppercase` ile. Eksi işareti
   `$-$` (`\textminus` Type 3 bitmap font üretir), ondalık `{,}`.
 - `\kendin{}` / `\dogrula{}` kırmızı işaretler; derleme sayılarını yazar.
+  Tüm işaretler grup ağzından ("biz") dolduruldu, şu an 0 / 0; yeni işaret
+  eklenmemeli. Kendi çekim bilgileri (kullanıcıdan): iPhone (model yok),
+  videodaki kişiler grup dışından gönüllüler, isim/yer/tarih verilmez;
+  konuyu grup filtreleme ve Fourier'i daha iyi anlamak için kendisi seçti.
+  Lewis 1995: sayfa numaraları yalnızca ikincil kaynaklarda, sayfasız atıf.
+  Deney bilgisayarı: i7-1165G7, 16 GB DDR4-3200, Windows 11 Home.
 - Ana deneyde ön işleme olmadığı raporda da açıkça belirtilir; değiştirme.
 
 ## Yapılacaklar (kullanıcı)
 
 - docx/pptx taslaklarını 27 videoyla yeniden üretmek (kullanıcı isteyince).
-- Rapordaki `[BURAYI KENDİ CÜMLELERİNLE YAZ]` ve `[DOĞRULA]` yerleri.
+- docx/pptx taslaklarındaki `[BURAYI KENDİ CÜMLELERİNLE YAZ]` ve
+  `[DOĞRULA]` yerleri (LaTeX raporda hepsi dolduruldu).
 - Sunum provası (`rapor/DEMO_PLANI.md`).
-- LaTeX rapordaki 8 `\kendin{}` ve 1 `\dogrula{}` (Lewis 1995 sayfa
-  numaraları) işaretini tamamlamak.
+- LaTeX rapordaki grup ağzından yazılan paragrafların kullanıcı onayı.
 - `rapor_olustur.py` ile docx yeniden üretilecekse önce açık docx kapatılmalı
   (CSRT toparlanma cümlesi üreticide güncellendi, docx'te henüz eski hali var).

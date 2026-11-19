@@ -92,5 +92,14 @@ yöntemini tanımlamıştır. Bu çalışmada kullanılan tüm yöntemlerin
 uygulamaları OpenCV kütüphanesinden \cite{bradski2000opencv,opencvcontrib}
 alınmıştır.
 
-\kendin{Ekip olarak okuduğunuz ek bir kaynak varsa burada kısaca tartışın;
-yalnızca gerçekten incelediğiniz yayınları ekleyin.}
+Literatürü çalışmamız açısından değerlendirdiğimizde iki noktayı
+belirleyici bulduk. Birincisi, KCF ve CSR-DCF'nin yayınlardaki tanımları
+ile OpenCV uygulamaları birebir aynı değildir; bu nedenle kullanılan
+öznitelikler ve kayıp ölçütü gibi ayrıntıları yayınlardan değil, OpenCV
+kaynak kodundan \cite{opencvcontrib} doğruladık (Bölüm~\ref{sec:yontem}).
+İkincisi, bu yayınlardaki ön işleme adımları (ör. MOSSE'deki logaritma
+dönüşümü ve kosinüs penceresi \cite{bolme2010mosse}) izleyicinin bir
+parçasıdır; izleyiciden önce kareye uygulanan Gauss, medyan veya CLAHE gibi
+genel amaçlı filtrelerin etkisi bu yayınların konusu değildir. Bu etkiyi,
+izleyicileri değerlendirmede yaygın olarak kullanılan başarı ve hassasiyet
+ölçütleriyle \cite{wu2013otb,wu2015otb} ayrı bir deneyde ölçtük.
