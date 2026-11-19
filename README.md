@@ -119,10 +119,31 @@ senaryo için 3) indirir, mp4'e ve bizim GT biçimimize çevirir (yaklaşık 260
 indirme). Kaynak, seçilen diziler ve atıf bilgisi:
 [veri_seti/KAYNAKLAR.md](veri_seti/KAYNAKLAR.md)
 
-### 3) Kendi videonuzu etiketleme
+### 3) Kendi videonuzu hazırlama ve etiketleme
 
-Videoyu adlandırma kuralına uygun adla `videolar/` klasörüne koyun
-(örn. `S1_normal_06.mp4`) ve etiketleme aracını çalıştırın:
+Telefonla çektiğiniz ham videoyu `kendi_videolar_ham/` klasörüne koyun (bu
+klasörün içeriği GitHub'a yüklenmez). Ardından `kendi_video_hazirla.py` ile
+veri setine uygun hale getirin:
+
+```powershell
+python kendi_video_hazirla.py kendi_videolar_ham\ham_video.mp4 videolar\S4_cikis_08.mp4 --baslangic-karesi 36 --not "kısa açıklama"
+python veri_seti_listesi.py
+```
+
+Betik şunları yapar:
+
+- Baştaki boş kısmı kırpar (`--baslangic-karesi` veya `--baslangic-saniye`);
+  hedefin ilk karede tamamen görünür olduğu bir nokta seçin.
+- Sabit 30 fps'ye çevirir. 60 fps veya değişken kare hızlı (VFR) videolarda
+  kare numarasına göre değil, **zaman damgasına göre** her 33,33 ms için en
+  yakın kare seçilir; böylece zamanlama (ve hız ölçümü) bozulmaz.
+- Özgün çözünürlüğü korur, ses yazmaz, OpenCV `mp4v` codec'ini kullanır.
+- Hedef dosya varsa üzerine yazmaz. Ham dosyayı değiştirmez.
+- İşlemi `veri_seti/kendi_cekimler.csv` dosyasına (özgün dosya adı, kırpma
+  noktası, fps dönüşümü) ve kaynak haritasına ("kendi çekimim") kaydeder.
+  Yalnızca denemek için `--kayit-yok` kullanın.
+
+Sonra etiketleme aracını çalıştırın:
 
 ```powershell
 python gt_etiketle.py videolar\S1_normal_06.mp4 --adim 10
@@ -279,6 +300,7 @@ P5_takip/
 ├── veri_seti_indir.py    # OTB-100 indirme ve dönüştürme
 ├── veri_seti_listesi.py  # veri_seti/liste.csv üretimi
 ├── gt_etiketle.py        # elle GT etiketleme aracı
+├── kendi_video_hazirla.py # ham telefon videosunu kırpıp 30 fps'ye çevirme
 ├── rapor_olustur.py      # teknik rapor taslağı (docx)
 ├── sunum_olustur.py      # sunum taslağı (pptx)
 ├── kurulum_testi.py      # kurulum kontrolü

@@ -19,6 +19,10 @@ iskeleti olarak açıldı; grup / "N. kişi" ifadeleri kaldırıldı, geri eklen
 - Videolar (`videolar/`), ham veri (`veri_seti/ham/`) ve çıktılar (`ciktilar/`)
   GitHub'a yüklenmez. GT CSV'leri, `veri_seti/liste.csv`, rapor taslakları yüklenir.
 - `kendi_videolar_ham/`: telefonla çekilen ham (işlenmemiş) kendi videolarımız; GitHub'a yüklenmez, yalnızca `.gitkeep` depoda.
+  `kendi_video_hazirla.py` ile `videolar/` klasörüne hazırlanır (S4_cikis_06/07
+  bu betikle bayt bayt aynı yeniden üretilebiliyor: 06 = S4.1, kare 36;
+  07 = S4.2, kare 120 / 2.0 s). GT: `ground_truth/S4_cikis_06_gt.csv`, `..._07_gt.csv`
+  (her 10 karede bir, kullanıcı etiketledi).
 - Her anlamlı adımdan sonra test et ve anlamlı mesajla commit et.
 - Ağır deneyleri (fps ölçen) arka planda ve tek başına çalıştır; aynı anda
   başka ağır iş çalıştırma, yoksa işlem hızı ölçümü bozulur.
@@ -57,6 +61,7 @@ Senaryolar: S1 normal, S2 hızlı, S3 kapanma, S4 kadrajdan çıkma, S5 kamera/�
 | `filtre_gorselleri.py` | Önce/sonra, FFT spektrumu, çekirdek/frekans yanıtı görselleri |
 | `parametre_taramasi.py` | Gauss σ {0.5,1,2} × CLAHE clipLimit {1,2,4}, CSRT/KCF, Kalman kapalı |
 | `sentetik_video.py`, `veri_seti_indir.py`, `veri_seti_listesi.py`, `gt_etiketle.py` | Veri seti |
+| `kendi_video_hazirla.py` | Ham telefon videosu → `videolar/`: kırpma, zaman damgasına göre sabit 30 fps, mp4v, sessiz, üzerine yazmaz; `veri_seti/kendi_cekimler.csv`'ye kaydeder |
 | `rapor_olustur.py`, `sunum_olustur.py` | docx rapor ve pptx sunum taslakları |
 | `tests/` | pytest |
 
