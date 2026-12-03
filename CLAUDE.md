@@ -210,10 +210,15 @@ Senaryolar: S1 normal, S2 hızlı, S3 kapanma, S4 kadrajdan çıkma, S5 kamera/�
 - 33 slayt; notlar "[Sunan: Ad Soyad]" + "[Bölüm: ...]" ile başlar; betik
   sözcük sayısından toplam ve sunucu başına süreyi yazar (dakikada 115
   sözcük → ≈ 28 dk). **Sunucular** (`sunucu_ata`, `SUNUCULAR`; adı sol üstte
-  12 pt gri, kapak dahil): Erdem Uzal 1–5 ve 33, İrem Çakır 6–7, Figen Yılmaz
-  8–9, Gamze Görmüşoğlu 10–13, Ceyda Nur Cıplak 14–19 (19 = KCF eşik deneyi:
-  ölçütlerden önce gelirse akış bozulacağı için taşınmadı, komşu sunucuya
-  verildi), Dilan Bayrak 20–32. Canlı gösterim 11., kendi çekim videoları
+  12 pt gri, kapak dahil). Kullanıcının onayladığı dengeli dağılım (süreler
+  notlardan): Erdem Uzal 1–5 ve 33 (≈ 4,9 dk), İrem Çakır 6–9 yöntem, rota,
+  hız, Kalman (≈ 3,7), Figen Yılmaz 10–13 arayüz, canlı gösterim, kendi
+  çekim videoları (≈ 3,6 + ~4 dk canlı), Gamze Görmüşoğlu 14–19 veri seti,
+  metrikler, sonuçlar, KCF eşik deneyi (≈ 5,4), Ceyda Nur Cıplak 20–27
+  filtreler ve OTB videoları (≈ 5,7), Dilan Bayrak 28–32 hata analizi,
+  sınırlılıklar, sonuç, kaynaklar (≈ 4,6). KCF eşik slaytı (19) ölçütlerden
+  önce gelirse akış bozulacağı için yerinde bırakıldı. Akış slaytı altı blok.
+  Canlı gösterim 11., kendi çekim videoları
   12–13., OTB videoları 23–27. slayt. Tarih yok; core.xml'den
   created/modified silinir, yazar = "EEM474 P5 Proje Grubu". `app_xml_duzelt`
   app.xml'i yeniden yazar (Application "sunum_olustur.py", 16:9, 7 video) ve

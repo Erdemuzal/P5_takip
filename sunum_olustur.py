@@ -563,25 +563,25 @@ ediyoruz. Şimdi akışa bakalım.
 
     # 2) AKIŞ -------------------------------------------------------------------
     slayt = yeni_slayt(sunum, "Akış", "Giriş", """
-Sunumu yedi bloğa ayırdık ve her bloğu ekipten bir kişi sunacak. İlk blokta
-problemi, hocamızın istediği gereksinimleri ve sistemin mimarisini anlatacağız.
-Ardından yöntemlere geçeceğiz: korelasyon filtresi fikri, CSRT ile KCF'nin
-kuramda ve OpenCV'de gerçekte ne yaptığı; sonra hız, takip kaybı, Kalman ve
-yeniden tespit. Sonra arayüzü, canlı gösterimi ve kendi çekimlerimizin
-videolarını göstereceğiz. Beşinci blokta veri setini, metrikleri, ana sonuçları
-ve KCF eşik deneyini anlatacağız. Altıncı blok raporun ağırlık merkezi olan
-filtreler. Son blokta her senaryodan bir OTB videosunda CSRT ile KCF'yi yan yana
-izleyecek, ardından hata analizi, sınırlılıklar ve sonuçlarla bitireceğiz.
+Sunumu altı bloğa ayırdık ve her bloğu ekipten bir kişi sunacak; sunanın adı
+her slaytın sol üst köşesinde yazıyor. İlk blokta problemi, hocamızın istediği
+gereksinimleri ve sistemin mimarisini anlatacağız. İkinci blokta yöntemlere
+geçeceğiz: korelasyon filtresi fikri, CSRT ile KCF'nin kuramda ve OpenCV'de
+gerçekte ne yaptığı, hız, takip kaybı, Kalman ve yeniden tespit. Sonra arayüzü,
+canlı gösterimi ve kendi çekimlerimizin videolarını göstereceğiz. Dördüncü
+blokta veri setini, metrikleri, ana sonuçları ve KCF eşik deneyini anlatacağız.
+Beşinci blok raporun ağırlık merkezi olan filtreler; ardından her senaryodan bir
+OTB videosunda CSRT ile KCF'yi yan yana izleyeceğiz. Son blokta hata analizi,
+sınırlılıklar ve sonuçlarla bitireceğiz.
 """)
-    metin_kutusu(slayt, 0.9, 1.5, SLAYT_G - 1.8, 5.4, [
+    metin_kutusu(slayt, 0.9, 1.6, SLAYT_G - 1.8, 5.2, [
         "**1.** Problem, gereksinimler ve sistem mimarisi",
-        "**2.** Yöntem: korelasyon filtreleri, CSRT ve KCF",
-        "**3.** Rota, hız, takip kaybı, Kalman ve yeniden tespit",
-        "**4.** Arayüz, canlı gösterim ve kendi çekimlerimizin videoları",
-        "**5.** Veri seti, metrikler, sonuçlar ve KCF eşik deneyi",
-        "**6.** Filtreler: sistemin içindekiler ve ön işleme filtreleri",
-        "**7.** OTB örnek videoları, hata analizi, sınırlılıklar, sonuç",
-    ], boyut=24, aralik=12)
+        "**2.** Yöntem: korelasyon filtreleri, CSRT ve KCF, hız, takip kaybı, Kalman",
+        "**3.** Arayüz, canlı gösterim ve kendi çekimlerimizin videoları",
+        "**4.** Veri seti, metrikler, sonuçlar ve KCF eşik deneyi",
+        "**5.** Filtreler ve senaryo başına OTB örnek videoları",
+        "**6.** Hata analizi, sınırlılıklar, sonuç",
+    ], boyut=24, aralik=14)
 
     # 3) PROBLEM VE AMAÇ --------------------------------------------------------
     slayt = yeni_slayt(sunum, "Problem ve amaç", "Problem ve sistem", """
@@ -722,7 +722,6 @@ eşiği olsa da kod aslında yine tepe değerini 0,035 ile karşılaştırıyor;
     ], boyut=19, madde=True, aralik=6)
 
     # 8) ROTA, HIZ, TRACK-LOSS, SIÇRAMA ----------------------------------------
-    sunucu_ata("Figen Yılmaz")
     slayt = yeni_slayt(sunum, "Rota, hız, takip kaybı ve sıçrama denetimi", "Yöntem", f"""
 Her karede kutunun merkezini, genişliğin ve yüksekliğin yarısını ekleyerek
 buluyoruz. Hız, ardışık iki başarılı karedeki merkezler arasındaki mesafenin
@@ -779,7 +778,7 @@ yanlış yere kilitleniyor.
     ], boyut=22, madde=True, aralik=14)
 
     # 10) ARAYÜZ ---------------------------------------------------------------
-    sunucu_ata("Gamze Görmüşoğlu")
+    sunucu_ata("Figen Yılmaz")
     slayt = yeni_slayt(sunum, "Arayüz", "Arayüz ve gösterim", """
 Bu, Tkinter ile yazdığımız arayüz. Solda video ve üzerine çizilen kutu ile
 rota görünüyor. Sağ panelde tracker seçimi, ön işleme filtresi açılır listesi
@@ -860,7 +859,7 @@ ise kaybı dürüstçe bildiriyor.
                f"kişi kadraj dışında (kare {sunum_videolari.poster_karesi_07() + 1})")
 
     # 12) VERİ SETİ ------------------------------------------------------------
-    sunucu_ata("Ceyda Nur Cıplak")
+    sunucu_ata("Gamze Görmüşoğlu")
     senaryo_satirlari = []
     senaryo_adlari = {"S1": "Normal hareket", "S2": "Hızlı hareket", "S3": "Kısa süreli kapanma",
                       "S4": "Kadrajdan çıkıp geri girme", "S5": "Kamera hareketi / düşük ışık"}
@@ -1026,7 +1025,7 @@ deneyde tarafsız olmak için OpenCV'nin varsayılan değerini kullandık.
     sekil_yazisi(slayt, 0.6, y + h + 0.0, SLAYT_G - 1.2, e.get("fig:kcfesik", ""), "Eşiğin metriklere etkisi")
 
     # 18) FİLTRELER A ----------------------------------------------------------
-    sunucu_ata("Dilan Bayrak")
+    sunucu_ata("Ceyda Nur Cıplak")
     slayt = yeni_slayt(sunum, "Filtreler A: sistemin içindeki filtreler", "Filtreler", f"""
 Şimdi raporumuzun ana bölümüne geliyoruz: filtreler. İlk önemli nokta, biz hiç
 ön işleme eklemesek bile izleyicilerin içinde birçok filtre zaten çalışıyor.
@@ -1122,6 +1121,7 @@ varsayılanı "yok" bıraktık.
         otb_video_slayti(sunum, s, video, senaryo, dizi)
 
     # 21) HATA ANALİZİ: S4_cikis_07 --------------------------------------------
+    sunucu_ata("Dilan Bayrak")
     slayt = yeni_slayt(sunum, "Hata analizi: kadraj dışındaki hedef", "Hata analizi", f"""
 En öğretici başarısızlık kendi çekimimiz S4_cikis_07'de. Bu karede, kare
 {s('ornek/S4/kotukare')}'de, kişi kadrajın dışında; ground-truth boş. Buna rağmen
