@@ -67,7 +67,7 @@ Senaryolar: S1 normal, S2 hızlı, S3 kapanma, S4 kadrajdan çıkma, S5 kamera/�
 | `kendi_video_hazirla.py` | Ham telefon videosu → `videolar/`: kırpma, zaman damgasına göre sabit 30 fps, mp4v, sessiz, üzerine yazmaz; `veri_seti/kendi_cekimler.csv`'ye kaydeder |
 | `rapor_olustur.py` | docx rapor taslağı (eski; asıl rapor LaTeX) |
 | `sunum_videolari.py` | Sunuma gömülen iki demo videosu (kendi çekimler, CLI + ffmpeg H.264) → `ciktilar/sunum_videolari/`; `--yenile` |
-| `sunum_olustur.py` | `rapor/sunum.pptx`: raporla aynı görünüm ve içerik, 28 slayt, konuşmacı notları; sayılar `degerler.tex`'ten, şekil no'ları `ana.aux`'tan (önce rapor derlenmeli) |
+| `sunum_olustur.py` | `rapor/sunum.pptx`: raporla aynı içerik, Dilan'ın sunumuna benzeyen görünüm, 33 slayt, konuşmacı notları; sayılar `degerler.tex`'ten, şekil no'ları `ana.aux`'tan (önce rapor derlenmeli) |
 | `latex_tablolari.py` | `ciktilar/`'dan LaTeX raporun tüm sayılarını (`rapor/latex/uretilen/degerler.tex`), tablolarını, şekil parçalarını üretir; PNG'leri `rapor/latex/sekiller/`'e kopyalar |
 | `tests/` | pytest |
 
@@ -194,18 +194,29 @@ Senaryolar: S1 normal, S2 hızlı, S3 kapanma, S4 kadrajdan çıkma, S5 kamera/�
 
 ## Sunum (rapor/sunum.pptx)
 
-- `sunum_olustur.py` (python-pptx): 16:9, beyaz zemin, lacivert #1F3B63
-  başlıklar (30 pt), tüm metin Times New Roman (gövde ≥ 18 pt), kapak
-  dışında gri üst bilgi (rapordakiyle aynı) ve "N / toplam". Kapak raporun
-  kapağıyla aynı (lacivert çerçeveli üye tablosu). Tablolar ince lacivert
-  çizgili, kalın başlıklı, sayısal sütunlar sağa yaslı; şekiller
-  `rapor/latex/sekiller/`'den, yazılar "Şekil 8.2." biçiminde (`ana.aux`).
+- `sunum_olustur.py` (python-pptx). **Görünüm, Dilan'ın sunumuna benzetildi**
+  (yalnızca görsel referans: `rapor/P5_Video_Takip_Sunumu_dilan.pptx`,
+  .gitignore'da, depoya girmez; metni/sayıları kullanılmaz): 16:9, koyu teal
+  #1D5C63 + hardal #D9A21B (+ turuncu #E07A3F, kırmızı #C0392B, açık zemin
+  #EDF4F4, kart kenarı #C6DCDD), tüm metin **Segoe UI** (Windows standardı;
+  macOS'ta yedek yazı tipi), başlık sol üstte koyu kalın 30 pt + kısa
+  hardal çizgi, gövde ≥ 18 pt. Kapak: solda teal panel (GÖRÜNTÜ İŞLEME /
+  EEM474 / proje / ders sorumlusu), sağda arayüz görüntüsü ve 6 üyeli tablo.
+  Kapak dışında altta gri "Samsun Üniversitesi ... EEM474" (solda) ve
+  "N / toplam" (sağda). Kartlar (`kutu_ekle`), açık teal paneller
+  (`panel_ekle`), büyük sayı kartı (`sayi_karti`), yerel sütun grafikleri
+  (`grafik_ekle`, değerler degerler.tex'ten). Tablolar teal başlık satırlı,
+  açık çizgili, sayısal sütunlar sağa yaslı. Teşekkür slaytı teal zeminli.
+  Şekiller `rapor/latex/sekiller/`'den, yazılar "Şekil 8.2." (`ana.aux`).
+  Birleştirme öncesi sunumun yedeği: `rapor/yedek/sunum_onceki_28_slayt.pptx`.
 - **Sayılar elle yazılmaz:** `degerleri_oku()` `degerler.tex`'i düz metne
   çevirir (0{,}677 → 0,677); notlar ve slaytlar f-string ile bu değerleri
   kullanır. Sabit kod parametreleri (KCF eşiği 0,5, CSRT 0,035) metinde.
-- 28 slayt; her slaytta "[Bölüm: ...]" etiketli Türkçe konuşmacı notu (isim
+- 33 slayt (5 yeni: takip döngüsü adım adım, kendi videoları hazırlama ve
+  etiketleme, ödünleşimler, frekans uzayında sezgi, senaryolara göre örnek
+  kareler); her slaytta "[Bölüm: ...]" etiketli Türkçe konuşmacı notu (isim
   yok); betik sözcük sayısından süreyi tahmin eder (dakikada 115 sözcük →
-  ≈ 25 dk). Tarih yok; core.xml'den created/modified silinir, yazar =
+  ≈ 30 dk). Canlı gösterim 12., gömülü videolar 13–14. slayt. Tarih yok; core.xml'den created/modified silinir, yazar =
   "EEM474 P5 Proje Grubu". `app_xml_duzelt` docProps/app.xml'i yeniden yazar
   (Application "sunum_olustur.py", "Geniş ekran (16:9)", doğru sayılar) ve
   paketi zip girdisi tarihleri 1980-01-01 olacak şekilde yeniden paketler.

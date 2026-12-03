@@ -275,10 +275,12 @@ Filtrelerin nasıl çalıştığı, neden denendiği ve ölçülen etkileri:
 
 ## Rapor ve sunum
 
-Asıl rapor LaTeX'tir (aşağıdaki bölüm). Sunum, raporla aynı içerik ve
-görünümdedir (16:9, beyaz zemin, lacivert başlıklar, Times New Roman, gri üst
-bilgi ve "N / toplam" numarası, 28 slayt, Türkçe konuşmacı notları ≈ 25 dk).
-12. ve 13. slaytlarda kendi çekimlerimizden iki gömülü demo videosu vardır
+Asıl rapor LaTeX'tir (aşağıdaki bölüm). Sunum raporla aynı içeriktedir;
+görünümü ekipteki görsel referans sunuma benzetilmiştir (16:9, koyu teal ve
+hardal sarısı renkler, Segoe UI yazı tipi, teal panelli kapak, kart düzeni,
+koyu başlık satırlı tablolar, altta ders bilgisi ve "N / toplam"); 33 slayt,
+Türkçe konuşmacı notları ≈ 30 dk (+ canlı gösterim).
+13. ve 14. slaytlarda kendi çekimlerimizden iki gömülü demo videosu vardır
 (S4_cikis_06 CSRT; S4_cikis_07 CSRT ve KCF yan yana). Bu videoları
 `sunum_videolari.py` sistemin komut satırı moduyla üretir ve ffmpeg ile
 PowerPoint uyumlu H.264'e kodlar (`ciktilar/sunum_videolari/`, GitHub'a

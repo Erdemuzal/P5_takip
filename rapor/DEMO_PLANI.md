@@ -1,7 +1,7 @@
 # Canlı Gösterim Planı
 
 Toplam süre: yaklaşık **4 dakika**. Sunumdaki "Canlı gösterim" slaytında
-(11. slayt) yapılır. Sayılar raporla aynı kaynaktan
+(12. slayt) yapılır. Sayılar raporla aynı kaynaktan
 (`rapor/latex/uretilen/degerler.tex`) alınmıştır.
 
 ## Hazırlık (sunumdan önce)
@@ -21,10 +21,10 @@ Toplam süre: yaklaşık **4 dakika**. Sunumdaki "Canlı gösterim" slaytında
    S4_cikis_07 kendi çekimimizdir; `kendi_video_hazirla.py` ile
    `kendi_videolar_ham/` klasöründen yeniden üretilir.
 3. **Yedekler (sırayla):**
-   - **Birinci yedek: sunuma gömülü iki video** (12. ve 13. slayt). Sunumun
+   - **Birinci yedek: sunuma gömülü iki video** (13. ve 14. slayt). Sunumun
      içinde olduğu için başka program gerekmez; slaytta videoya tıklayın.
-     - 12. slayt: S4_cikis_06, CSRT (10,4 s).
-     - 13. slayt: S4_cikis_07, solda CSRT, sağda KCF, aynı kareler (20,4 s).
+     - 13. slayt: S4_cikis_06, CSRT (10,4 s).
+     - 14. slayt: S4_cikis_07, solda CSRT, sağda KCF, aynı kareler (20,4 s).
        Oynatmadan önce görünen kare 251'de kişi kadraj dışındadır: CSRT "Takip
        başarılı", KCF "Takip kaybedildi" der. Adım 2'nin yerine geçer.
      - Kaynak dosyalar `ciktilar/sunum_videolari/`; `python sunum_videolari.py
@@ -118,7 +118,7 @@ Her videonun yanında aynı adla `.csv`, `_olaylar.csv`, `_rota.png` ve
 
 ## Bir sorun çıkarsa
 
-- Arayüz açılmazsa veya takip beklenenden farklı giderse: önce 12. ve 13.
+- Arayüz açılmazsa veya takip beklenenden farklı giderse: önce 13. ve 14.
   slayttaki gömülü videoları oynatın; diğer adımlar için `ciktilar/demo_yedek/`
   videolarını kullanın.
 - ROI büyük çizilirse arka plan da öğrenilir; yalnızca hedefi kapsayan sıkı

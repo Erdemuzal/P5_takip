@@ -37,3 +37,6 @@ rapor/latex/*.out
 rapor/latex/*.toc
 rapor/latex/*.synctex.gz
 rapor/latex/ana.pdf
+
+# Ekip arkadaşının görsel referans sunumu (yalnızca bu bilgisayarda kalır)
+rapor/P5_Video_Takip_Sunumu_dilan.pptx
