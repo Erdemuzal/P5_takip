@@ -174,6 +174,113 @@ def videolari_hazirla(yenile=False):
         print(f"  {yol}: {os.path.getsize(yol) / 1e6:.1f} MB")
 
 
+# ---------------------------------------------------------------------------
+# OTB örnek videoları: senaryo başına bir video, solda CSRT, sağda KCF + GT kutusu
+# ---------------------------------------------------------------------------
+
+# (video, senaryo etiketi, OTB dizisi) — eşleşme veri_seti/liste.csv ile denetlenir
+OTB_VIDEOLARI = [("S1_normal_03", "S1 Normal", "Dancer2"),
+                 ("S2_hizli_03", "S2 Hızlı", "Jumping"),
+                 ("S3_kapanma_03", "S3 Kapanma", "Jogging"),
+                 ("S4_cikis_03", "S4 Kadraj dışı", "Suv"),
+                 ("S5_kamera_03", "S5 Kamera/ışık", "CarDark")]
+OTB_OLCEK = 2            # küçük OTB karelerini büyütüp etiketleri keskin çizmek için
+OTB_EN_UZUN_S = 20       # bundan uzun videolardan 15 s'lik bölüm alınır
+OTB_KLIP_S = 15
+CRF_OTB = 26        # büyütülmüş OTB kareleri; dokulu sahnelerde bit hızı yüksek
+
+
+def otb_video_yolu(video):
+    return os.path.join(KLASOR, f"{video.lower()}_csrt_kcf.mp4")
+
+
+def otb_poster_yolu(video):
+    return os.path.join(KLASOR, f"{video.lower()}_csrt_kcf_poster.png")
+
+
+def otb_eslesmeyi_denetle():
+    """OTB_VIDEOLARI'ndaki dizi adlarının veri_seti/liste.csv ile uyuştuğunu denetler."""
+    liste = pd.read_csv(os.path.join("veri_seti", "liste.csv")).set_index("video")
+    for video, _, dizi in OTB_VIDEOLARI:
+        kaynak = liste.loc[f"{video}.mp4", "kaynak"]
+        if f"({dizi}:" not in kaynak and f"({dizi})" not in kaynak:
+            sys.exit(f"Eşleşme hatası: {video} -> {kaynak} (beklenen {dizi})")
+
+
+def otb_klip_bilgisi(video):
+    """Klip aralığı ve poster karesi (takip CSV'lerinden, deterministik).
+
+    - Video OTB_EN_UZUN_S saniyeden kısaysa tamamı alınır; uzunsa iki izleyicinin
+      durumunun ilk ayrıldığı kareden 1 s önce başlayan OTB_KLIP_S saniyelik bölüm.
+    - Poster: KCF'nin LOST, CSRT'nin OK olduğu ilk kareden 1 s sonrası (klip içinde).
+    Dönüş: dict(baslangic, bitis, poster, csrt, kcf) — csrt/kcf takip tabloları.
+    """
+    csrt = pd.read_csv(os.path.join(HAM_KLASOR, f"{video}_CSRT.csv"))
+    kcf = pd.read_csv(os.path.join(HAM_KLASOR, f"{video}_KCF.csv"))
+    toplam = len(csrt)
+    farkli = csrt["frame"][(csrt["status"] != kcf["status"]).values]
+    if toplam <= OTB_EN_UZUN_S * FPS:
+        baslangic, bitis = 0, toplam - 1
+    else:
+        baslangic = max(0, int(farkli.min()) - FPS)
+        bitis = min(toplam - 1, baslangic + OTB_KLIP_S * FPS - 1)
+    ayrilma = csrt["frame"][((kcf["status"] == "LOST") & (csrt["status"] == "OK")).values]
+    ayrilma = ayrilma[(ayrilma >= baslangic) & (ayrilma <= bitis)]
+    poster = min(bitis, int(ayrilma.min()) + FPS) if len(ayrilma) else baslangic
+    return {"baslangic": baslangic, "bitis": bitis, "poster": poster, "csrt": csrt, "kcf": kcf}
+
+
+def otb_yan_yana(video, sol_yol, sag_yol, baslangic, bitis, hedef):
+    """CSRT | KCF panellerini GT kutusuyla birleştirir (2 kat büyütülmüş, etiketli)."""
+    gt = pd.read_csv(os.path.join("ground_truth", f"{video}_gt.csv")).set_index("frame")
+    sol, sag = kareleri_oku(sol_yol), kareleri_oku(sag_yol)
+    y0, g0 = sol[0].shape[:2]
+    g, y = g0 * OTB_OLCEK, y0 * OTB_OLCEK
+    ayirici = np.full((y + ETIKET_YUKSEKLIGI, 8, 3), 255, np.uint8)
+    bantlar = []
+    for ad in ("CSRT", "KCF"):
+        bant = etiket_bandi(g, ad)
+        cv2.putText(bant, "GT: ince beyaz kutu", (g - 250, ETIKET_YUKSEKLIGI - 18),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 1, cv2.LINE_AA)
+        bantlar.append(bant)
+    yazici = cv2.VideoWriter(hedef, cv2.VideoWriter_fourcc(*"mp4v"), FPS,
+                             (2 * g + ayirici.shape[1], y + ETIKET_YUKSEKLIGI))
+    for kare_no in range(baslangic, bitis + 1):
+        paneller = []
+        for kare, bant in ((sol[kare_no], bantlar[0]), (sag[kare_no], bantlar[1])):
+            buyuk = cv2.resize(kare, (g, y), interpolation=cv2.INTER_CUBIC)
+            if kare_no in gt.index and not pd.isna(gt.loc[kare_no, "x"]):
+                k = gt.loc[kare_no]
+                x1, y1 = int(k.x * OTB_OLCEK), int(k.y * OTB_OLCEK)
+                cv2.rectangle(buyuk, (x1, y1), (x1 + int(k.w * OTB_OLCEK), y1 + int(k.h * OTB_OLCEK)),
+                              (255, 255, 255), 1, cv2.LINE_AA)
+            paneller.append(np.vstack([bant, buyuk]))
+        yazici.write(np.hstack([paneller[0], ayirici, paneller[1]]))
+    yazici.release()
+
+
+def otb_videolarini_hazirla(yenile=False):
+    """Beş OTB örnek videosunu (yoksa veya yenile=True ise) üretir."""
+    otb_eslesmeyi_denetle()
+    eksik = [v for v, _, _ in OTB_VIDEOLARI
+             if yenile or not (os.path.exists(otb_video_yolu(v)) and os.path.exists(otb_poster_yolu(v)))]
+    if not eksik:
+        return
+    ffmpeg = ffmpeg_bul()
+    os.makedirs(KLASOR, exist_ok=True)
+    print("OTB örnek videoları üretiliyor (komut satırı modu, pencere açılmaz):")
+    for video in eksik:
+        sol = cli_ile_isle(video, "CSRT")
+        sag = cli_ile_isle(video, "KCF")
+        bilgi = otb_klip_bilgisi(video)
+        ara = os.path.join(HAM_KLASOR, f"{video}_yan_yana.mp4")
+        otb_yan_yana(video, sol, sag, bilgi["baslangic"], bilgi["bitis"], ara)
+        h264_kodla(ffmpeg, ara, otb_video_yolu(video), CRF_OTB)
+        poster_kaydet(otb_video_yolu(video), bilgi["poster"] - bilgi["baslangic"], otb_poster_yolu(video))
+        print(f"  {otb_video_yolu(video)}: kare {bilgi['baslangic']}-{bilgi['bitis']}, "
+              f"{os.path.getsize(otb_video_yolu(video)) / 1e6:.1f} MB")
+
+
 def video_bilgisi(yol):
     """(süre_s, genişlik, yükseklik, boyut_MB) döndürür."""
     kap = cv2.VideoCapture(yol)
@@ -187,7 +294,9 @@ def video_bilgisi(yol):
 if __name__ == "__main__":
     ayristirici = argparse.ArgumentParser(description=__doc__.splitlines()[1])
     ayristirici.add_argument("--yenile", action="store_true", help="Var olan videoları da yeniden üret")
-    videolari_hazirla(ayristirici.parse_args().yenile)
-    for yol in (VIDEO_06, VIDEO_07):
+    yenile = ayristirici.parse_args().yenile
+    videolari_hazirla(yenile)
+    otb_videolarini_hazirla(yenile)
+    for yol in [VIDEO_06, VIDEO_07] + [otb_video_yolu(v) for v, _, _ in OTB_VIDEOLARI]:
         sure, g, y, mb = video_bilgisi(yol)
         print(f"{yol}: {sure:.1f} s, {g}x{y}, {mb:.1f} MB")

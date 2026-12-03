@@ -66,8 +66,8 @@ Senaryolar: S1 normal, S2 hızlı, S3 kapanma, S4 kadrajdan çıkma, S5 kamera/�
 | `gt_etiketle.py --kare 210 550` | Etiketli videoda yalnızca verilen kareleri yeniden etiketler (ENTER yeni kutu, b boş, s koru); yedek `ground_truth/yedekler/` (git'e girmez), yalnızca değişen satırlar metin düzeyinde yeniden yazılır |
 | `kendi_video_hazirla.py` | Ham telefon videosu → `videolar/`: kırpma, zaman damgasına göre sabit 30 fps, mp4v, sessiz, üzerine yazmaz; `veri_seti/kendi_cekimler.csv`'ye kaydeder |
 | `rapor_olustur.py` | docx rapor taslağı (eski; asıl rapor LaTeX) |
-| `sunum_videolari.py` | Sunuma gömülen iki demo videosu (kendi çekimler, CLI + ffmpeg H.264) → `ciktilar/sunum_videolari/`; `--yenile` |
-| `sunum_olustur.py` | `rapor/sunum.pptx`: raporla aynı içerik, Dilan'ın sunumuna benzeyen görünüm, 33 slayt, konuşmacı notları; sayılar `degerler.tex`'ten, şekil no'ları `ana.aux`'tan (önce rapor derlenmeli) |
+| `sunum_videolari.py` | Sunuma gömülen 7 video: 2 kendi çekim + 5 OTB (CSRT \| KCF, GT kutulu), CLI + ffmpeg H.264 → `ciktilar/sunum_videolari/`; `--yenile` |
+| `sunum_olustur.py` | `rapor/sunum.pptx`: raporla aynı içerik ve özgün görünüm, 33 slayt (sunucu adları sol üstte), konuşmacı notları; sayılar `degerler.tex`'ten, şekil no'ları `ana.aux`'tan (önce rapor derlenmeli) |
 | `latex_tablolari.py` | `ciktilar/`'dan LaTeX raporun tüm sayılarını (`rapor/latex/uretilen/degerler.tex`), tablolarını, şekil parçalarını üretir; PNG'leri `rapor/latex/sekiller/`'e kopyalar |
 | `tests/` | pytest |
 
@@ -194,44 +194,52 @@ Senaryolar: S1 normal, S2 hızlı, S3 kapanma, S4 kadrajdan çıkma, S5 kamera/�
 
 ## Sunum (rapor/sunum.pptx)
 
-- `sunum_olustur.py` (python-pptx). **Görünüm, Dilan'ın sunumuna benzetildi**
-  (yalnızca görsel referans: `rapor/P5_Video_Takip_Sunumu_dilan.pptx`,
-  .gitignore'da, depoya girmez; metni/sayıları kullanılmaz): 16:9, koyu teal
-  #1D5C63 + hardal #D9A21B (+ turuncu #E07A3F, kırmızı #C0392B, açık zemin
-  #EDF4F4, kart kenarı #C6DCDD), tüm metin **Segoe UI** (Windows standardı;
-  macOS'ta yedek yazı tipi), başlık sol üstte koyu kalın 30 pt + kısa
-  hardal çizgi, gövde ≥ 18 pt. Kapak: solda teal panel (GÖRÜNTÜ İŞLEME /
-  EEM474 / proje / ders sorumlusu), sağda arayüz görüntüsü ve 6 üyeli tablo.
-  Kapak dışında altta gri "Samsun Üniversitesi ... EEM474" (solda) ve
-  "N / toplam" (sağda). Kartlar (`kutu_ekle`), açık teal paneller
-  (`panel_ekle`), büyük sayı kartı (`sayi_karti`), yerel sütun grafikleri
-  (`grafik_ekle`, değerler degerler.tex'ten). Tablolar teal başlık satırlı,
-  açık çizgili, sayısal sütunlar sağa yaslı. Teşekkür slaytı teal zeminli.
-  Şekiller `rapor/latex/sekiller/`'den, yazılar "Şekil 8.2." (`ana.aux`).
-  Birleştirme öncesi sunumun yedeği: `rapor/yedek/sunum_onceki_28_slayt.pptx`.
+- `sunum_olustur.py` (python-pptx): **özgün tasarım** — 16:9, beyaz zemin,
+  lacivert #1F3B63 başlıklar (30 pt), tüm metin Times New Roman (gövde ≥ 18
+  pt), kapak dışında gri üst bilgi (ortada, daraltılmış kutu) ve "N / toplam".
+  Kapak raporun kapağıyla aynı (lacivert çerçeveli 6 üyeli tablo). Tablolar
+  ince lacivert çizgili; şekiller `rapor/latex/sekiller/`'den, yazılar
+  "Şekil 8.2." (`ana.aux`). 6e766ea'daki Dilan stili (teal, Segoe UI, 5 ek
+  slayt) **geri alındı**: kod 48685fa sürümünden geri yüklendi. Dilan'ın
+  dosyası (`rapor/P5_Video_Takip_Sunumu_dilan.pptx`) .gitignore'da, depoya
+  girmez, dokunulmaz. Yedekler: `rapor/yedek/sunum_onceki_28_slayt.pptx`,
+  `rapor/yedek/sunum_onceki_33_slayt_dilan_stili.pptx`.
 - **Sayılar elle yazılmaz:** `degerleri_oku()` `degerler.tex`'i düz metne
   çevirir (0{,}677 → 0,677); notlar ve slaytlar f-string ile bu değerleri
   kullanır. Sabit kod parametreleri (KCF eşiği 0,5, CSRT 0,035) metinde.
-- 33 slayt (5 yeni: takip döngüsü adım adım, kendi videoları hazırlama ve
-  etiketleme, ödünleşimler, frekans uzayında sezgi, senaryolara göre örnek
-  kareler); her slaytta "[Bölüm: ...]" etiketli Türkçe konuşmacı notu (isim
-  yok); betik sözcük sayısından süreyi tahmin eder (dakikada 115 sözcük →
-  ≈ 30 dk). Canlı gösterim 12., gömülü videolar 13–14. slayt. Tarih yok; core.xml'den created/modified silinir, yazar =
-  "EEM474 P5 Proje Grubu". `app_xml_duzelt` docProps/app.xml'i yeniden yazar
-  (Application "sunum_olustur.py", "Geniş ekran (16:9)", doğru sayılar) ve
-  paketi zip girdisi tarihleri 1980-01-01 olacak şekilde yeniden paketler.
-- **Gömülü videolar (12–13. slayt):** `sunum_videolari.py` → main.py
+- 33 slayt; notlar "[Sunan: Ad Soyad]" + "[Bölüm: ...]" ile başlar; betik
+  sözcük sayısından toplam ve sunucu başına süreyi yazar (dakikada 115
+  sözcük → ≈ 28 dk). **Sunucular** (`sunucu_ata`, `SUNUCULAR`; adı sol üstte
+  12 pt gri, kapak dahil): Erdem Uzal 1–5 ve 33, İrem Çakır 6–7, Figen Yılmaz
+  8–9, Gamze Görmüşoğlu 10–13, Ceyda Nur Cıplak 14–19 (19 = KCF eşik deneyi:
+  ölçütlerden önce gelirse akış bozulacağı için taşınmadı, komşu sunucuya
+  verildi), Dilan Bayrak 20–32. Canlı gösterim 11., kendi çekim videoları
+  12–13., OTB videoları 23–27. slayt. Tarih yok; core.xml'den
+  created/modified silinir, yazar = "EEM474 P5 Proje Grubu". `app_xml_duzelt`
+  app.xml'i yeniden yazar (Application "sunum_olustur.py", 16:9, 7 video) ve
+  zip girdisi tarihlerini 1980-01-01 yapar.
+- **Kendi çekim videoları (12–13. slayt):** `sunum_videolari.py` → main.py
   `--gostermeden` ile S4_cikis_06 CSRT ve S4_cikis_07 CSRT/KCF (ROI = GT ilk
-  kutusu; takip sonuçları `ciktilar/deney` ile birebir aynı, doğrulandı),
-  07 için OpenCV ile yan yana birleştirme + "CSRT"/"KCF" etiket bantları,
-  ffmpeg ile H.264 high/yuv420p/30 fps/sessiz/faststart (CRF 23 ve 27;
-  10,4 s 1,8 MB ve 20,4 s 6,3 MB, 1672×520). Poster: 06 ilk kare, 07 ilk
-  boş GT karesi + 30 (kare 251, kişi kadraj dışında). Notlardaki saniyeler
-  CSV/GT'den hesaplanır (`video_zamanlari`). ffmpeg 9.0.2 WinGet ile kurulu;
-  `ffmpeg_bul()` PATH → kayıt defteri PATH → WinGet Links/Packages.
+  kutusu; takip sonuçları `ciktilar/deney` ile birebir aynı), 07 yan yana +
+  etiket bantları, ffmpeg H.264 high/yuv420p/30 fps/sessiz (CRF 23 / 27).
+  Poster: 06 ilk kare, 07 kare 251. Notlardaki saniyeler `video_zamanlari`.
+- **OTB videoları (23–27. slayt):** `OTB_VIDEOLARI` = Dancer2 (S1_normal_03),
+  Jumping (S2_hizli_03), Jogging (S3_kapanma_03), Suv (S4_cikis_03), CarDark
+  (S5_kamera_03); liste.csv ile denetlenir. CSRT | KCF yan yana, 2 kat
+  büyütülmüş (etiketler keskin), ince beyaz GT kutusu + "GT: ince beyaz kutu"
+  açıklaması; takip sonuçları deneylerle birebir aynı. Klip: ≤ 20 s ise
+  tamamı, değilse ilk durum ayrılmasından 1 s önce başlayan 15 s (Suv: kare
+  175–624, 1-tabanlı). Poster: KCF LOST & CSRT OK ilk kare + 30. CRF 26.
+  Suv'da CSRT+Kalman 551. karede yeniden tespit yapıyor ama hemen yanlış
+  yere kilitleniyor (kayma), bu yüzden düz CSRT gösterildi. Slaytta video,
+  kısa açıklama, CSRT/KCF için IoU, track-loss, kayma (video/* anahtarları,
+  videonun tamamı), kare aralığı ve "Video: OTB-100 veri seti (Wu vd.)".
+  Notlardaki saniyeler `otb_olaylari` ile klip başından hesaplanır.
+- ffmpeg 9.0.2 WinGet ile kurulu; `ffmpeg_bul()` PATH → kayıt defteri PATH →
+  WinGet Links/Packages.
 - Kontrol: PowerPoint COM ile `Slide.Export` (salt okunur aç, kaydetme —
   kaydetmek tarih ekler); videolar slayt gösterisinde `View.Player(id).Play()`
-  ile oynatılıp `CurrentPosition` ilerliyor mu diye sınandı.
+  ile oynatılıp `CurrentPosition` ilerliyor mu diye sınandı (7/7).
 - Demo: `rapor/DEMO_PLANI.md`; yedek videolar `ciktilar/demo_yedek/`
   (git'e girmez; komutlar planda).
 

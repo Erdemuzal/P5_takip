@@ -45,19 +45,11 @@ SEKILLER = os.path.join(LATEX_KLASORU, "sekiller")
 # Slayt boyutu (16:9, inç) ve görünüm
 SLAYT_G = 13.333
 SLAYT_Y = 7.5
-# Renk paleti: ekipteki görsel referans sunumla uyumlu koyu teal + hardal sarısı
-TEAL = RGBColor(0x1D, 0x5C, 0x63)          # ana renk: kapak paneli, tablo başlığı, vurgular
-KOYU_TEAL = RGBColor(0x16, 0x43, 0x4A)
-ALTIN = RGBColor(0xD9, 0xA2, 0x1B)         # ikincil vurgu (kapak, bölüm etiketleri)
-TURUNCU = RGBColor(0xE0, 0x7A, 0x3F)       # sayı vurgusu, ikinci veri serisi
-KIRMIZI = RGBColor(0xC0, 0x39, 0x2B)       # LOST / başarısız
-ACIK_ZEMIN = RGBColor(0xED, 0xF4, 0xF4)    # yan paneller
-KART_KENARI = RGBColor(0xC6, 0xDC, 0xDD)   # kart ve tablo çizgileri
-LACIVERT = TEAL                            # eski adla kullanılan vurgular (başlık kutuları vb.)
-METIN_RENGI = RGBColor(0x23, 0x27, 0x2B)
-GRI = RGBColor(0x6B, 0x6F, 0x73)
+LACIVERT = RGBColor(0x1F, 0x3B, 0x63)
+METIN_RENGI = RGBColor(0x1A, 0x1A, 0x1A)
+GRI = RGBColor(0x80, 0x80, 0x80)
 BEYAZ = RGBColor(0xFF, 0xFF, 0xFF)
-YAZI_TIPI = "Segoe UI"                     # Windows'ta standart; macOS'ta PowerPoint benzeriyle değiştirir
+YAZI_TIPI = "Times New Roman"
 UST_BILGI = "Samsun Üniversitesi Elektrik-Elektronik Mühendisliği Görüntü İşleme EEM474"
 GRUP_ADI = "EEM474 P5 Proje Grubu"
 KONUSMA_HIZI = 115  # dakikada sözcük (Türkçe, sakin sunum hızı); süre tahmini için
@@ -152,40 +144,31 @@ def metin_kutusu(slayt, sol, ust, genislik, yukseklik, satirlar, boyut=20, renk=
 
 
 def baslik_ekle(slayt, baslik):
-    """Slayt başlığını sol üste, koyu ve kalın (30 pt) yazar; altında kısa teal vurgu çizgisi."""
-    metin_kutusu(slayt, 0.55, 0.3, SLAYT_G - 1.1, 0.8, [baslik], boyut=30, renk=METIN_RENGI,
+    """Slayt başlığını lacivert, kalın ve 30 pt yazar."""
+    metin_kutusu(slayt, 0.6, 0.55, SLAYT_G - 1.2, 0.8, [baslik], boyut=30, renk=LACIVERT,
                  kalin=True, dikey=MSO_ANCHOR.MIDDLE)
-    cizgi = slayt.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0.6), Inches(1.1), Inches(0.9),
-                                   Inches(0.06))
-    cizgi.fill.solid()
-    cizgi.fill.fore_color.rgb = ALTIN
-    cizgi.line.fill.background()
-    cizgi.shadow.inherit = False
 
 
-def panel_ekle(slayt, sol, ust, genislik, yukseklik, renk=ACIK_ZEMIN):
-    """Yan bilgi kutuları için açık teal zeminli dikdörtgen panel."""
-    panel = slayt.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(sol), Inches(ust),
-                                   Inches(genislik), Inches(yukseklik))
-    panel.fill.solid()
-    panel.fill.fore_color.rgb = renk
-    panel.line.fill.background()
-    panel.shadow.inherit = False
-    return panel
+# Sunucular: slaytlar oluşturulurken sunucu_ata() ile o andaki sunucu belirlenir;
+# SUNUCULAR listesi slayt sırasıyla her slaytın sunucusunu tutar.
+SUNUCULAR = []
+_gecerli_sunucu = None
 
 
-def zemin_boya(slayt, renk):
-    """Slaytın tüm zeminini tek renge boyar (kapak paneli, teşekkür slaytı)."""
-    slayt.background.fill.solid()
-    slayt.background.fill.fore_color.rgb = renk
+def sunucu_ata(ad):
+    """Bundan sonra eklenen slaytların sunucusunu belirler."""
+    global _gecerli_sunucu
+    _gecerli_sunucu = ad
 
 
 def yeni_slayt(sunum, baslik, bolum, notlar):
-    """Başlıklı boş bir slayt ekler; konuşmacı notunun başına bölüm etiketi yazılır."""
+    """Başlıklı boş bir slayt ekler; notun başına sunucu ve bölüm etiketi yazılır."""
     slayt = sunum.slides.add_slide(sunum.slide_layouts[6])  # 6 = boş düzen
     if baslik:
         baslik_ekle(slayt, baslik)
-    slayt.notes_slide.notes_text_frame.text = f"[Bölüm: {bolum}]\n{notlar.strip()}"
+    SUNUCULAR.append(_gecerli_sunucu)
+    slayt.notes_slide.notes_text_frame.text = (f"[Sunan: {_gecerli_sunucu}]\n[Bölüm: {bolum}]\n"
+                                               f"{notlar.strip()}")
     return slayt
 
 
@@ -211,10 +194,10 @@ def sekil_yazisi(slayt, sol, ust, genislik, etiket_no, metin, tur="Şekil", boyu
     paragraf.alignment = PP_ALIGN.CENTER
     run = paragraf.add_run()
     run.text = f"{tur} {etiket_no}. " if etiket_no else ""
-    yazi_bicimle(run, boyut, kalin=True, renk=TEAL)
+    yazi_bicimle(run, boyut, kalin=True)
     run = paragraf.add_run()
     run.text = metin
-    yazi_bicimle(run, boyut, renk=GRI, italik=True)
+    yazi_bicimle(run, boyut)
 
 
 def _kenar_ekle(hucre, kenarlar, renk="1F3B63", kalinlik_pt=1.0):
@@ -263,17 +246,11 @@ def tablo_ekle(slayt, sol, ust, genislik, basliklar, satirlar, boyut=18, sutunla
     sayisal = [c > 0 and all(sayi_deseni.match(satir[c].strip()) for satir in satirlar)
                for c in range(sutun_sayisi)]
 
-    kenar_rengi = "C6DCDD"  # KART_KENARI
     for r in range(satir_sayisi):
         for c in range(sutun_sayisi):
             hucre = tablo.cell(r, c)
-            if r == 0:
-                # Başlık satırı: koyu teal zemin, beyaz kalın yazı
-                hucre.fill.solid()
-                hucre.fill.fore_color.rgb = TEAL
-            else:
-                hucre.fill.background()
-            hucre.margin_left = hucre.margin_right = Inches(0.1)
+            hucre.fill.background()
+            hucre.margin_left = hucre.margin_right = Inches(0.08)
             hucre.margin_top = hucre.margin_bottom = Inches(0.03)
             hucre.vertical_anchor = MSO_ANCHOR.MIDDLE
             metin = basliklar[c] if r == 0 else satirlar[r - 1][c]
@@ -281,27 +258,28 @@ def tablo_ekle(slayt, sol, ust, genislik, basliklar, satirlar, boyut=18, sutunla
             paragraf.alignment = (PP_ALIGN.RIGHT if sayisal[c] and not izgara else PP_ALIGN.LEFT)
             run = paragraf.add_run()
             run.text = metin
-            yazi_bicimle(run, boyut, kalin=(r == 0) or (c == 0 and not izgara),
-                         renk=BEYAZ if r == 0 else METIN_RENGI)
+            yazi_bicimle(run, boyut, kalin=(r == 0))
             if izgara:
-                _kenar_ekle(hucre, "LRTB", renk=kenar_rengi, kalinlik_pt=1.0)
+                _kenar_ekle(hucre, "LRTB", kalinlik_pt=1.0)
             else:
-                kenarlar = "B"
-                kalinlik = 0.75
+                kenarlar = ""
+                if r == 0:
+                    kenarlar += "TB"
                 if r == satir_sayisi - 1 or (r - 1) in ara_cizgiler:
-                    kalinlik = 1.5
-                _kenar_ekle(hucre, kenarlar, renk="1D5C63" if kalinlik > 1 else kenar_rengi,
-                            kalinlik_pt=kalinlik)
+                    kenarlar += "B"
+                if kenarlar:
+                    _kenar_ekle(hucre, "".join(sorted(set(kenarlar))),
+                                kalinlik_pt=1.25 if r in (0, satir_sayisi - 1) else 0.6)
     return cerceve
 
 
-def kutu_ekle(slayt, sol, ust, genislik, yukseklik, metin, boyut=16, kalin=False, zemin=BEYAZ):
-    """Şemalar için kart: beyaz zemin, ince açık teal çerçeve; ilk satır teal ve kalın."""
-    sekil = slayt.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(sol), Inches(ust),
+def kutu_ekle(slayt, sol, ust, genislik, yukseklik, metin, boyut=16, kalin=False):
+    """Mimari şeması için lacivert çerçeveli, beyaz zeminli yuvarlak kutu."""
+    sekil = slayt.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(sol), Inches(ust),
                                    Inches(genislik), Inches(yukseklik))
     sekil.fill.solid()
-    sekil.fill.fore_color.rgb = zemin
-    sekil.line.color.rgb = KART_KENARI
+    sekil.fill.fore_color.rgb = BEYAZ
+    sekil.line.color.rgb = LACIVERT
     sekil.line.width = Pt(1.5)
     sekil.shadow.inherit = False
     cerceve = sekil.text_frame
@@ -313,24 +291,15 @@ def kutu_ekle(slayt, sol, ust, genislik, yukseklik, metin, boyut=16, kalin=False
         run = paragraf.add_run()
         run.text = satir
         yazi_bicimle(run, boyut if sira == 0 else boyut - 3, kalin=(sira == 0) or kalin,
-                     renk=TEAL if sira == 0 else GRI)
+                     renk=LACIVERT if sira == 0 else METIN_RENGI)
     return sekil
 
 
-def sayi_karti(slayt, sol, ust, genislik, yukseklik, buyuk, aciklama, renk=TEAL):
-    """Büyük sayı vurgulu kart (ör. "≈ 7,9×") ve altında kısa açıklama."""
-    kutu_ekle(slayt, sol, ust, genislik, yukseklik, "", boyut=12)
-    metin_kutusu(slayt, sol + 0.1, ust + 0.15, genislik - 0.2, yukseklik * 0.5, [buyuk], boyut=40,
-                 renk=renk, kalin=True, hiza=PP_ALIGN.CENTER, dikey=MSO_ANCHOR.MIDDLE)
-    metin_kutusu(slayt, sol + 0.15, ust + yukseklik * 0.55, genislik - 0.3, yukseklik * 0.42,
-                 [aciklama], boyut=18, renk=GRI, hiza=PP_ALIGN.CENTER)
-
-
 def ok_ekle(slayt, x1, y1, x2, y2):
-    """İki nokta arasına gri oklu çizgi çizer."""
+    """İki nokta arasına lacivert oklu çizgi çizer."""
     baglanti = slayt.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, Inches(x1), Inches(y1),
                                           Inches(x2), Inches(y2))
-    baglanti.line.color.rgb = GRI
+    baglanti.line.color.rgb = LACIVERT
     baglanti.line.width = Pt(1.75)
     ln = baglanti.line._get_or_add_ln()
     ln.append(ln.makeelement(qn("a:tailEnd"), {"type": "triangle", "w": "med", "len": "med"}))
@@ -385,64 +354,112 @@ def video_zamanlari():
     return z
 
 
-def kendi_cekim_kayitlari():
-    """veri_seti/kendi_cekimler.csv'den hazırlama bilgilerini slayt için okur."""
-    import csv
+def otb_olaylari(video):
+    """OTB klibindeki olayların klip başından itibaren saniyelerini hesaplar.
 
-    kayitlar = []
-    with open(os.path.join("veri_seti", "kendi_cekimler.csv"), encoding="utf-8") as dosya:
-        for satir in csv.DictReader(dosya):
-            ad = os.path.splitext(satir["video"])[0]
-            fps = float(satir["ozgun_fps"].split()[0])
-            tur = "değişken" if "değişken" in satir["ozgun_fps"] else "sabit"
-            kayitlar.append({
-                "video": ad, "anahtar": ad.replace("_", ""),
-                "ozgun": f"{satir['ozgun_cozunurluk'].replace('x', '×')}, {ondalik(fps, 2)} fps ({tur})",
-                "kirpma_s": ondalik(float(satir["kirpma_baslangic_s"])),
-                "kare": satir["cikti_kare_sayisi"]})
-    return kayitlar
+    Takip CSV'leri ve GT'den: KCF'nin ilk kaybı ve (varsa) geri dönüşü, CSRT'nin
+    ilk kayma (OK ama IoU < 0,2) ve ilk kayıp kareleri. Değerler None olabilir.
+    """
+    import pandas as pd
+
+    import dogrulama
+
+    bilgi = sunum_videolari.otb_klip_bilgisi(video)
+    bas, bit = bilgi["baslangic"], bilgi["bitis"]
+    csrt, kcf = bilgi["csrt"], bilgi["kcf"]
+    gt = pd.read_csv(os.path.join("ground_truth", f"{video}_gt.csv")).set_index("frame")
+
+    def ilk(tablo, kosul, sonra=None):
+        kareler = tablo["frame"][kosul.values]
+        kareler = kareler[(kareler >= (sonra if sonra is not None else bas)) & (kareler <= bit)]
+        return int(kareler.min()) if len(kareler) else None
+
+    def sn(kare):
+        return None if kare is None else ondalik((kare - bas) / sunum_videolari.FPS)
+
+    kcf_kayip = ilk(kcf, kcf["status"] == "LOST")
+    kcf_donus = ilk(kcf, kcf["status"] == "OK", sonra=kcf_kayip) if kcf_kayip is not None else None
+    kayma = []
+    for satir in csrt.itertuples():
+        if bas <= satir.frame <= bit and satir.status == "OK" and satir.frame in gt.index \
+                and not pd.isna(gt.loc[satir.frame, "x"]):
+            k = gt.loc[satir.frame]
+            if dogrulama.iou((k.x, k.y, k.w, k.h), (satir.x, satir.y, satir.w, satir.h)) < 0.2:
+                kayma.append(satir.frame)
+    csrt_kayma = min(kayma) if kayma else None
+    csrt_kayma_son = max(kayma) if kayma else None
+    csrt_kayip = ilk(csrt, csrt["status"] == "LOST")
+    return {"bas": bas, "bit": bit, "poster": bilgi["poster"],
+            "sure": ondalik((bit - bas + 1) / sunum_videolari.FPS),
+            "kcf_kayip": sn(kcf_kayip), "kcf_donus": sn(kcf_donus),
+            "csrt_kayma": sn(csrt_kayma), "csrt_kayma_son": sn(csrt_kayma_son),
+            "csrt_kayip": sn(csrt_kayip)}
 
 
-def grafik_ekle(slayt, sol, ust, genislik, yukseklik, kategoriler, degerler_, baslik, renkler,
-                bicim="0.00"):
-    """Tek serili sütun grafiği (her sütun kendi renginde, değer etiketli)."""
-    from pptx.chart.data import CategoryChartData
-    from pptx.enum.chart import XL_CHART_TYPE, XL_LABEL_POSITION
+# Senaryoya özgü konuşmacı notu cümleleri (z: otb_olaylari, s: rapor değerleri)
+def _otb_notu(video, dizi, z, s, a):
+    if video == "S1_normal_03":
+        return (f"Dancer2'de bir dansçı sürekli poz değiştiriyor; video yalnızca {z['sure']} saniye, "
+                f"o yüzden tamamını gösteriyoruz. Yaklaşık {z['kcf_kayip']} s'de sağdaki KCF "
+                f"kırmızıya dönüp kaybı bildiriyor; {z['kcf_donus']} s civarında kısa bir süre "
+                f"geri geliyor, sonra yine kaybediyor. Soldaki CSRT hiç kayıp bildirmiyor ve yeşil "
+                f"kutusu ince beyaz GT kutusuyla örtüşüyor.")
+    if video == "S2_hizli_03":
+        return (f"Jumping'de ip atlayan kişinin yüzü her karede hızla yer değiştiriyor ve bulanıklaşıyor. "
+                f"KCF daha {z['kcf_kayip']} s'de kaybediyor; {z['kcf_donus']} s civarında bir an "
+                f"geri gelse de videonun geri kalanında kayıp. Bunun nedeni KCF'nin arama bölgesinin "
+                f"hedefin yalnızca iki katı olması: yüz bu bölgeden çıkıyor. CSRT daha geniş bölgede "
+                f"aradığı için sonuna kadar izliyor.")
+    if video == "S3_kapanma_03":
+        return (f"Jogging'de koşan kişi bir direğin arkasından geçiyor. KCF {z['kcf_kayip']} s'de, "
+                f"daha kapanma başlamadan kaybediyor. Asıl ilginç an {z['csrt_kayma']}–"
+                f"{z['csrt_kayma_son']} s arası: kişi direğin arkasında tamamen kapanmışken CSRT'nin "
+                f"kutusu direğin kenarında kalıyor, yani kısa bir kayma var. Kişi direkten çıkınca CSRT "
+                f"onu yeniden yakalıyor.")
+    if video == "S4_cikis_03":
+        return (f"Suv videosu {a} saniye; burada ikisinin farklı davrandığı {z['sure']} saniyelik bölümü "
+                f"gösteriyoruz, slayttaki kare aralığı bu bölümün. KCF {z['kcf_kayip']} s'de kaybediyor "
+                f"ve {z['kcf_donus']} s'de geri dönüyor. {z['csrt_kayma']} s'den sonra araç "
+                f"ağaçların arkasına ve kadrajın kenarına giderken CSRT'nin kutusu kayıyor, "
+                f"{z['csrt_kayip']} s'de de kayıp bildiriyor. CSRT artı Kalman bu videoda yeniden "
+                f"tespit yapıyor, ama yanlış yere kilitleniyor; bu yüzden burada düz CSRT'yi gösterdik.")
+    return (f"CarDark'ta gece, farların ve sokak ışıklarının arasında önde giden bir araç izleniyor. "
+            f"Sahne karanlık ve hedefin dokusu az; KCF yaklaşık {z['kcf_kayip']} s'de yanıt "
+            f"tepesi eşiğin altına düşünce kaybı bildiriyor. CSRT bütün video boyunca aracı izliyor; "
+            f"bu senaryoda CSRT'nin en yüksek başarımını aldığını tablolarda görmüştük.")
 
-    veri = CategoryChartData()
-    veri.categories = kategoriler
-    veri.add_series(baslik, degerler_)
-    grafik = slayt.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, Inches(sol), Inches(ust),
-                                    Inches(genislik), Inches(yukseklik), veri).chart
-    grafik.has_legend = False
-    grafik.has_title = True
-    grafik.chart_title.text_frame.text = baslik
-    for run in grafik.chart_title.text_frame.paragraphs[0].runs:
-        yazi_bicimle(run, 18, kalin=True, renk=METIN_RENGI)
-    grafik.font.name = YAZI_TIPI
-    grafik.font.size = Pt(14)
-    grafik.font.color.rgb = GRI
-    grafik.value_axis.has_major_gridlines = True
-    grafik.value_axis.major_gridlines.format.line.color.rgb = KART_KENARI
-    grafik.value_axis.format.line.fill.background()
-    grafik.value_axis.tick_labels.number_format = "0.0" if "." in bicim else "0"
-    grafik.value_axis.tick_labels.number_format_is_linked = False
-    seri = grafik.plots[0].series[0]
-    grafik.plots[0].gap_width = 60
-    for i, renk in enumerate(renkler):
-        nokta = seri.points[i]
-        nokta.format.fill.solid()
-        nokta.format.fill.fore_color.rgb = renk
-    grafik.plots[0].has_data_labels = True
-    etiketler = grafik.plots[0].data_labels
-    etiketler.show_value = True
-    etiketler.number_format = bicim
-    etiketler.number_format_is_linked = False
-    etiketler.position = XL_LABEL_POSITION.OUTSIDE_END
-    etiketler.font.size = Pt(16)
-    etiketler.font.bold = True
-    etiketler.font.color.rgb = METIN_RENGI
-    return grafik
+
+def otb_video_slayti(sunum, s, video, senaryo, dizi):
+    """Bir OTB örnek videosu slaytı: video, kısa açıklama, iki izleyici için anahtar sayılar."""
+    z = otb_olaylari(video)
+    k = video.replace("_", "")
+    toplam_s = ondalik(len(sunum_videolari.otb_klip_bilgisi(video)["csrt"]) / sunum_videolari.FPS)
+    notlar = (_otb_notu(video, dizi, z, s, toplam_s)
+              + f" Tablodaki değerler videonun tamamı için: IoU CSRT {s(f'video/{k}/CSRT/iou')}, "
+              f"KCF {s(f'video/{k}/KCF/iou')}. İnce beyaz kutu ground-truth; video OTB-100 veri setinden.")
+    slayt = yeni_slayt(sunum, f"{senaryo}: {dizi}, CSRT ve KCF", "OTB örnek videoları", notlar)
+    yol = sunum_videolari.otb_video_yolu(video)
+    sure, vg, vy, _ = sunum_videolari.video_bilgisi(yol)
+    oran = vg / vy
+    yukseklik = 3.7
+    genislik = min(SLAYT_G - 1.0, yukseklik * oran)
+    yukseklik = genislik / oran
+    sol = (SLAYT_G - genislik) / 2
+    slayt.shapes.add_movie(yol, Inches(sol), Inches(1.45), Inches(genislik), Inches(yukseklik),
+                           poster_frame_image=sunum_videolari.otb_poster_yolu(video),
+                           mime_type="video/mp4")
+    sekil_yazisi(slayt, 0.8, 1.45 + yukseklik + 0.05, SLAYT_G - 1.6, "",
+                 f"Solda CSRT, sağda KCF, aynı kareler; ince beyaz kutu: GT. "
+                 f"Başlangıç görüntüsü: kare {z['poster'] + 1}", boyut=15)
+    ust = 1.45 + yukseklik + 0.55
+    tablo_ekle(slayt, 0.8, ust, 6.1, ["Yöntem", "IoU", "Track-loss %", "Kayma %"],
+               [[y, s(f"video/{k}/{y}/iou"), s(f"video/{k}/{y}/loss"), s(f"video/{k}/{y}/kayma")]
+                for y in ("CSRT", "KCF")],
+               boyut=18, sutunlar=[1.6, 1.3, 1.8, 1.4], satir_yuksekligi=0.4)
+    maddeler = [f"Kareler {z['bas'] + 1}–{z['bit'] + 1} ({ondalik(sure)} s)"
+                + (" — videonun tamamı" if z["bas"] == 0 else ""),
+                "Video: OTB-100 veri seti (Wu vd.)"]
+    metin_kutusu(slayt, 7.3, ust - 0.02, 5.5, 1.3, maddeler, boyut=18, madde=True, aralik=6)
 
 
 def app_xml_duzelt(yol, slayt_sayisi, video_sayisi):
@@ -475,18 +492,20 @@ def app_xml_duzelt(yol, slayt_sayisi, video_sayisi):
 
 
 def ust_alt_bilgi_ekle(sunum):
-    """Kapak dışındaki slaytlara küçük gri alt bilgi (solda ders, sağda "N / toplam") ekler.
+    """Kapak dışındaki slaytlara gri üst bilgi ve "N / toplam" numarası ekler.
 
-    Son slayt (teşekkürler) koyu teal zeminli olduğu için alt bilgisi açık renkte yazılır.
+    Her slaytın (kapak dahil) sol üst köşesine yalnızca sunucunun adı aynı gri
+    renkte yazılır; üst bilgi kutusu ortada daraltıldığı için ikisi çakışmaz.
     """
     toplam = len(sunum.slides)
     for sira, slayt in enumerate(sunum.slides, start=1):
+        metin_kutusu(slayt, 0.25, 0.1, 2.6, 0.35, [SUNUCULAR[sira - 1]], boyut=12, renk=GRI)
         if sira == 1:
             continue
-        renk = KART_KENARI if sira == toplam else GRI
-        metin_kutusu(slayt, 0.55, SLAYT_Y - 0.48, 9.5, 0.35, [UST_BILGI], boyut=12, renk=renk)
-        metin_kutusu(slayt, SLAYT_G - 2.55, SLAYT_Y - 0.48, 2.0, 0.35, [f"{sira} / {toplam}"],
-                     boyut=12, renk=renk, hiza=PP_ALIGN.RIGHT)
+        metin_kutusu(slayt, 3.0, 0.12, SLAYT_G - 6.0, 0.35, [UST_BILGI], boyut=12, renk=GRI,
+                     hiza=PP_ALIGN.CENTER)
+        metin_kutusu(slayt, SLAYT_G / 2 - 1.0, SLAYT_Y - 0.45, 2.0, 0.35, [f"{sira} / {toplam}"],
+                     boyut=12, renk=GRI, hiza=PP_ALIGN.CENTER)
 
 
 def dosya_ozelliklerini_temizle(sunum):
@@ -515,6 +534,7 @@ def slaytlari_olustur(sunum, d, e):
         return d[anahtar]
 
     # 1) KAPAK ------------------------------------------------------------------
+    sunucu_ata("Erdem Uzal")
     slayt = yeni_slayt(sunum, None, "Giriş", f"""
 Herkese merhaba. Biz EEM474 Görüntü İşleme dersi kapsamında P5 numaralı projeyi,
 yani video tabanlı bir kişi ve nesne takip modülünü hazırladık. Ders sorumlumuz
@@ -523,45 +543,45 @@ Bu sunumda önce problemi ve sistemi, sonra kullandığımız yöntemleri, ardı
 {s('veri/toplam')} videoluk veri setimizde ölçtüğümüz sonuçları anlatacağız.
 Raporumuzun ana bölümünü oluşturan filtre incelemesine ayrıca yer vereceğiz ve
 sistemin nerede başarısız olduğunu da açıkça göstereceğiz. Arada kısa bir canlı
-gösterim yapacağız. Sunum yaklaşık otuz dakika sürecek; sorularınızı en
-sona bırakmanızı rica ediyoruz. Şimdi akışa bakalım.
+gösterim yapacağız. Sunumu altımız birlikte, konulara göre sırayla sunacağız;
+toplam yaklaşık otuz dakika sürecek. Sorularınızı en sona bırakmanızı rica
+ediyoruz. Şimdi akışa bakalım.
 """)
-    # Solda koyu teal panel: ders, proje adı, ders sorumlusu
-    panel_ekle(slayt, 0, 0, 6.3, SLAYT_Y, renk=TEAL)
-    metin_kutusu(slayt, 0.6, 0.85, 5.3, 0.8, ["GÖRÜNTÜ İŞLEME"], boyut=40, renk=BEYAZ, kalin=True)
-    metin_kutusu(slayt, 0.6, 1.6, 5.3, 0.6, ["EEM474"], boyut=30, renk=ALTIN, kalin=True)
-    metin_kutusu(slayt, 0.6, 2.65, 5.3, 1.4, ["P5 — Video Tabanlı Kişi/Nesne Takip Modülü"],
-                 boyut=28, renk=BEYAZ, kalin=True)
-    metin_kutusu(slayt, 0.6, 4.1, 5.3, 0.5, ["Dönem Projesi Sunumu"], boyut=20, renk=KART_KENARI)
-    metin_kutusu(slayt, 0.6, 5.9, 5.3, 0.5, ["Ders Sorumlusu: Dr. Yasin GENÇ"], boyut=20,
-                 renk=ALTIN, kalin=True)
-    # Sağda arayüz görüntüsü ve ekip tablosu
-    resim_ekle(slayt, "gui_ekran.png", 6.85, 0.45, 5.95, 3.3)
-    tablo_ekle(slayt, 7.15, 4.05, 5.35, ["Ad Soyad", "Öğrenci No"],
-               [list(uye) for uye in UYELER], boyut=16, sutunlar=[3.1, 2.25],
+    metin_kutusu(slayt, 0.5, 0.55, SLAYT_G - 1.0, 0.9, ["GÖRÜNTÜ İŞLEME"], boyut=48, renk=LACIVERT,
+                 kalin=True, hiza=PP_ALIGN.CENTER)
+    metin_kutusu(slayt, 0.5, 1.35, SLAYT_G - 1.0, 0.7, ["EEM474"], boyut=36, renk=LACIVERT,
+                 kalin=True, hiza=PP_ALIGN.CENTER)
+    metin_kutusu(slayt, 0.5, 2.25, SLAYT_G - 1.0, 0.6, ["P5 — Video Tabanlı Kişi/Nesne Takip Modülü"],
+                 boyut=30, kalin=True, hiza=PP_ALIGN.CENTER)
+    metin_kutusu(slayt, 0.5, 2.85, SLAYT_G - 1.0, 0.5, ["Dönem Projesi Sunumu"], boyut=22,
+                 hiza=PP_ALIGN.CENTER)
+    metin_kutusu(slayt, 0.5, 3.4, SLAYT_G - 1.0, 0.5, ["Ders Sorumlusu: Dr. Yasin GENÇ"], boyut=22,
+                 renk=LACIVERT, kalin=True, hiza=PP_ALIGN.CENTER)
+    tablo_ekle(slayt, (SLAYT_G - 6.4) / 2, 4.1, 6.4, ["Ad Soyad", "Öğrenci No"],
+               [list(uye) for uye in UYELER], boyut=16, sutunlar=[3.6, 2.8],
                satir_yuksekligi=0.4, izgara=True)
 
     # 2) AKIŞ -------------------------------------------------------------------
     slayt = yeni_slayt(sunum, "Akış", "Giriş", """
-Sunumu dört bloğa ayırdık. İlk blokta problemi, hocamızın istediği gereksinimleri
-ve sistemin mimarisini anlatacağız. İkinci blokta yöntemlere geçeceğiz:
-korelasyon filtresi fikri, CSRT ile KCF'nin kuramda ve OpenCV'de gerçekte ne
-yaptığı, hız ve takip kaybının nasıl hesaplandığı ve Kalman ile yeniden tespit.
-Bu bloğun sonunda arayüzü ve canlı gösterimi yapacağız. Üçüncü blokta veri
-setini, metrikleri ve ana sonuçları göstereceğiz. Dördüncü blok raporun ağırlık
-merkezi olan filtreler: önce sistemin içinde zaten bulunan filtreler, sonra
-dışarıdan eklediğimiz ön işleme filtreleri ve bunların ölçülen etkisi. En sonda
-hata analizi, sınırlılıklar ve sonuçlarla bitireceğiz. Her blok kabaca beş ila
-yedi dakika sürüyor.
+Sunumu yedi bloğa ayırdık ve her bloğu ekipten bir kişi sunacak. İlk blokta
+problemi, hocamızın istediği gereksinimleri ve sistemin mimarisini anlatacağız.
+Ardından yöntemlere geçeceğiz: korelasyon filtresi fikri, CSRT ile KCF'nin
+kuramda ve OpenCV'de gerçekte ne yaptığı; sonra hız, takip kaybı, Kalman ve
+yeniden tespit. Sonra arayüzü, canlı gösterimi ve kendi çekimlerimizin
+videolarını göstereceğiz. Beşinci blokta veri setini, metrikleri, ana sonuçları
+ve KCF eşik deneyini anlatacağız. Altıncı blok raporun ağırlık merkezi olan
+filtreler. Son blokta her senaryodan bir OTB videosunda CSRT ile KCF'yi yan yana
+izleyecek, ardından hata analizi, sınırlılıklar ve sonuçlarla bitireceğiz.
 """)
-    metin_kutusu(slayt, 0.9, 1.6, SLAYT_G - 1.8, 5.2, [
+    metin_kutusu(slayt, 0.9, 1.5, SLAYT_G - 1.8, 5.4, [
         "**1.** Problem, gereksinimler ve sistem mimarisi",
-        "**2.** Yöntem: korelasyon filtreleri, CSRT ve KCF, hız ve track-loss, Kalman",
-        "**3.** Arayüz ve canlı gösterim",
-        "**4.** Veri seti, metrikler ve sonuçlar",
-        "**5.** Filtreler: sistemin içindekiler ve ön işleme filtreleri",
-        "**6.** Hata analizi, sınırlılıklar, sonuç",
-    ], boyut=24, aralik=14)
+        "**2.** Yöntem: korelasyon filtreleri, CSRT ve KCF",
+        "**3.** Rota, hız, takip kaybı, Kalman ve yeniden tespit",
+        "**4.** Arayüz, canlı gösterim ve kendi çekimlerimizin videoları",
+        "**5.** Veri seti, metrikler, sonuçlar ve KCF eşik deneyi",
+        "**6.** Filtreler: sistemin içindekiler ve ön işleme filtreleri",
+        "**7.** OTB örnek videoları, hata analizi, sınırlılıklar, sonuç",
+    ], boyut=24, aralik=12)
 
     # 3) PROBLEM VE AMAÇ --------------------------------------------------------
     slayt = yeni_slayt(sunum, "Problem ve amaç", "Problem ve sistem", """
@@ -643,6 +663,7 @@ erken kayar; bu yüzden kutuyu sıkı çizmek önemli.
     ], boyut=22, madde=True, aralik=14)
 
     # 6) KORELASYON FİLTRESİ FİKRİ ---------------------------------------------
+    sunucu_ata("İrem Çakır")
     slayt = yeni_slayt(sunum, "Korelasyon filtresi fikri", "Yöntem", """
 İki izleyicimiz de korelasyon filtresi ailesinden. Fikir şu: hedefin çevresinden
 kesilen bir parçadan, merkezi hedefin üzerinde olan Gauss biçimli bir yanıt
@@ -700,47 +721,8 @@ eşiği olsa da kod aslında yine tepe değerini 0,035 ile karşılaştırıyor;
         "Parametre adı psr_threshold olsa da CSRT tepe değeri karşılaştırır",
     ], boyut=19, madde=True, aralik=6)
 
-    # 7a) YENİ: BİR TAKİP DÖNGÜSÜ ADIM ADIM -----------------------------------
-    slayt = yeni_slayt(sunum, "Bir takip döngüsü adım adım", "Yöntem", """
-Şimdi bir karede neler olduğunu adım adım izleyelim. Yeni kare geldiğinde
-izleyici bütün görüntüye bakmıyor; yalnızca son kutunun çevresindeki arama
-bölgesini kesiyor. KCF'de bu bölge hedefin iki katı, CSRT'de sabit bir şablon
-boyutuna ölçekleniyor. Bu parçadan öznitelikler çıkarılıyor: KCF'de gri ton ve
-renk adları, CSRT'de ek olarak HOG; kenar etkisini azaltmak için Hann penceresi
-uygulanıyor. Sonra öğrenilmiş filtreyle korelasyon Fourier uzayında, yani FFT ile
-hesaplanıyor. Ortaya çıkan yanıt haritasının tepe noktası hedefin yeni yeri.
-Son adım karar: tepe değeri eşiği aşıyorsa kutu bu konuma taşınıyor ve kare OK
-yazılıyor; aşmıyorsa kare LOST oluyor ve model güncellenmiyor. Başarılı karede
-model bir öğrenme oranıyla güncelleniyor; kayıptan sonraki ilk kutu ayrıca
-sıçrama denetiminden geçiyor.
-""")
-    adimlar = [("1. Kare", "yeni kare okunur"),
-               ("2. Arama bölgesi", "son kutunun çevresi"),
-               ("3. Öznitelik", "gri ton, renk adları (CSRT: + HOG), Hann penceresi"),
-               ("4. Korelasyon", "FFT ile Fourier uzayında"),
-               ("5. Yanıt tepesi", "en yüksek değer ve konumu"),
-               ("6. Karar", "tepe ≥ eşik → OK, değilse LOST")]
-    kart_g, bosluk = 1.88, 0.2
-    for i, (ad, alt) in enumerate(adimlar):
-        x = 0.6 + i * (kart_g + bosluk)
-        kutu_ekle(slayt, x, 1.55, kart_g, 2.05, f"{ad}\n{alt}", boyut=18)
-        if i < len(adimlar) - 1:
-            ok_ekle(slayt, x + kart_g, 2.575, x + kart_g + bosluk, 2.575)
-    panel_ekle(slayt, 0.6, 3.95, 5.95, 2.75)
-    metin_kutusu(slayt, 0.8, 4.05, 5.6, 0.5, ["OK ise"], boyut=20, renk=TEAL, kalin=True)
-    metin_kutusu(slayt, 0.8, 4.6, 5.6, 2.0, [
-        "Kutu tepe konumuna taşınır; merkez, hız ve rota güncellenir",
-        "Model öğrenme oranıyla güncellenir (KCF: 0,075)",
-    ], boyut=18, madde=True, aralik=8)
-    panel_ekle(slayt, 6.85, 3.95, 5.95, 2.75)
-    metin_kutusu(slayt, 7.05, 4.05, 5.6, 0.5, ["LOST ise"], boyut=20, renk=KIRMIZI, kalin=True)
-    metin_kutusu(slayt, 7.05, 4.6, 5.6, 2.0, [
-        "Sayısal sütunlar boş yazılır, model güncellenmez",
-        "Eşik: KCF 0,5 (sıkı), CSRT 0,035 (gevşek)",
-        "Kalman açıksa tahmin ve şablonla yeniden tespit",
-    ], boyut=18, madde=True, aralik=8)
-
     # 8) ROTA, HIZ, TRACK-LOSS, SIÇRAMA ----------------------------------------
+    sunucu_ata("Figen Yılmaz")
     slayt = yeni_slayt(sunum, "Rota, hız, takip kaybı ve sıçrama denetimi", "Yöntem", f"""
 Her karede kutunun merkezini, genişliğin ve yüksekliğin yarısını ekleyerek
 buluyoruz. Hız, ardışık iki başarılı karedeki merkezler arasındaki mesafenin
@@ -762,7 +744,6 @@ reddediliyor.
         "LOST: izleyici başarısız, kutu geçersiz veya tamamen kadraj dışı",
         f"Sıçrama denetimi: kayıp sonrası kutu, son kutunun büyük kenarının {s('param/sicrama')} katından uzaksa reddedilir",
     ], boyut=20, madde=True, aralik=12)
-    panel_ekle(slayt, 7.2, 1.45, 5.65, 5.15)
     metin_kutusu(slayt, 7.4, 1.6, 5.3, 0.5, ["Örnek 4.1: ardışık iki kareden hız"], boyut=20,
                  renk=LACIVERT, kalin=True)
     metin_kutusu(slayt, 7.4, 2.2, 5.3, 4.6, [
@@ -798,6 +779,7 @@ yanlış yere kilitleniyor.
     ], boyut=22, madde=True, aralik=14)
 
     # 10) ARAYÜZ ---------------------------------------------------------------
+    sunucu_ata("Gamze Görmüşoğlu")
     slayt = yeni_slayt(sunum, "Arayüz", "Arayüz ve gösterim", """
 Bu, Tkinter ile yazdığımız arayüz. Solda video ve üzerine çizilen kutu ile
 rota görünüyor. Sağ panelde tracker seçimi, ön işleme filtresi açılır listesi
@@ -878,6 +860,7 @@ ise kaybı dürüstçe bildiriyor.
                f"kişi kadraj dışında (kare {sunum_videolari.poster_karesi_07() + 1})")
 
     # 12) VERİ SETİ ------------------------------------------------------------
+    sunucu_ata("Ceyda Nur Cıplak")
     senaryo_satirlari = []
     senaryo_adlari = {"S1": "Normal hareket", "S2": "Hızlı hareket", "S3": "Kısa süreli kapanma",
                       "S4": "Kadrajdan çıkıp geri girme", "S5": "Kamera hareketi / düşük ışık"}
@@ -932,42 +915,6 @@ etiketi düzelttik; düzeltmeler depoda kayıtlı.
     sekil_yazisi(slayt, 7.2, y + h + 0.05, 5.6, "",
                  f"S4_cikis_06, CSRT, kare {s('ornek/S4/iyikare')}. Yeşil: GT, kırmızı: takip")
 
-    # 13a) YENİ: KENDİ VİDEOLARIMIZI HAZIRLAMA VE ETİKETLEME -------------------
-    kayitlar = kendi_cekim_kayitlari()
-    slayt = yeni_slayt(sunum, "Kendi videolarımızı hazırlama ve etiketleme", "Veri ve sonuçlar", f"""
-Kendi videolarımızı deneye hazırlamak için tek bir betik yazdık; ham dosyalara
-hiç dokunmuyor ve aynı videoları bayt bayt yeniden üretebiliyor. Önce baştaki
-boş kısmı kırptık ki hedef ilk karede tamamen görünsün, çünkü izleyici ilk
-karede başlatılıyor. Sonra videoları sabit 30 fps'ye çevirdik. Tablodaki ikinci
-video telefonda değişken kare hızıyla kaydedilmişti; bu yüzden kareleri numaraya
-göre değil zaman damgasına göre seçtik, yoksa zaman ve hız ölçümü bozulurdu.
-Ground-truth'u kendi yazdığımız etiketleme aracıyla her on karede bir elle
-çizdik: S4_cikis_06'da {s('gt/S4cikis06/etiket')}, S4_cikis_07'de
-{s('gt/S4cikis07/etiket')} etiket. Hedefin görünmediği karelere boş etiket
-verdik; yanlış takibi bu boş etiketler sayesinde ölçebiliyoruz. Son olarak bütün
-etiketleri görsel olarak kontrol edip üç tanesini düzelttik.
-""")
-    adimlar = [("Ham video", "iPhone, elde çekim"),
-               ("Kırpma", "hedef ilk karede tam görünsün"),
-               ("Sabit 30 fps", "zaman damgasına göre kare seçimi"),
-               ("GT etiketleme", "her 10 karede bir, elle"),
-               ("Görsel kontrol", "3 etiket düzeltildi")]
-    kart_g, bosluk = 2.25, 0.24
-    for i, (ad, alt) in enumerate(adimlar):
-        x = 0.6 + i * (kart_g + bosluk)
-        kutu_ekle(slayt, x, 1.55, kart_g, 1.55, f"{ad}\n{alt}", boyut=18)
-        if i < len(adimlar) - 1:
-            ok_ekle(slayt, x + kart_g, 2.325, x + kart_g + bosluk, 2.325)
-    tablo_ekle(slayt, 0.6, 3.55, SLAYT_G - 1.2,
-               ["Video", "Özgün kayıt", "Kırpılan baş", "Çıktı kare", "GT etiketi", "Boş GT"],
-               [[k["video"], k["ozgun"], f"{k['kirpma_s']} s", k["kare"],
-                 s(f"gt/{k['anahtar']}/etiket"), s(f"gt/{k['anahtar']}/bos")] for k in kayitlar],
-               boyut=18, sutunlar=[2.2, 3.6, 1.8, 1.6, 1.6, 1.4], satir_yuksekligi=0.55)
-    metin_kutusu(slayt, 0.6, 5.45, SLAYT_G - 1.2, 1.2, [
-        "Ham videolar değiştirilmez; betik iki videoyu bayt bayt aynı yeniden üretir",
-        "Boş GT etiketleri yanlış takibi ölçmeyi mümkün kılar; düzeltmeler depoda kayıtlı",
-    ], boyut=18, madde=True, aralik=6)
-
     # 14) METRİKLER ------------------------------------------------------------
     slayt = yeni_slayt(sunum, "Metrikler", "Veri ve sonuçlar", f"""
 Başarımı ölçmek için şu metrikleri kullandık. IoU, yani kesişimin birleşime
@@ -990,7 +937,6 @@ IoU'su {s('param/kaymaesik')}'nin altında kalan karelerin yüzdesi.
         "**Yanlış takip:** GT boşken (hedef yok) takip OK",
         f"**Kayma:** takip OK ama IoU < {s('param/kaymaesik')} (sessiz başarısızlık)",
     ], boyut=20, madde=True, aralik=12)
-    panel_ekle(slayt, 7.45, 1.45, 5.45, 5.15)
     metin_kutusu(slayt, 7.6, 1.6, 5.2, 0.5, ["Örnek 7.1: bir karede IoU"], boyut=20,
                  renk=LACIVERT, kalin=True)
     metin_kutusu(slayt, 7.6, 2.2, 5.2, 4.6, [
@@ -1070,7 +1016,7 @@ deneyde tarafsız olmak için OpenCV'nin varsayılan değerini kullandık.
     tablo_ekle(slayt, 0.6, 1.75, 6.6, ["Eşik", "IoU", "Kayıp %", "Yanlış", "Kayma %"], satirlar,
                boyut=20, sutunlar=[1.0, 1.2, 1.5, 1.3, 1.6], satir_yuksekligi=0.5)
     sekil_yazisi(slayt, 0.6, 1.25, 6.6, e.get("tab:kcfesik", ""),
-                 "KCF eşik deneyi, Kalman kapalı (Yanlış: kare/video)", tur="Tablo")
+                 "KCF detect_thresh deneyi (Yanlış: video başına kare), Kalman kapalı", tur="Tablo")
     metin_kutusu(slayt, 7.6, 1.75, 5.3, 2.2, [
         "Eşik düşer → IoU artar, track-loss azalır",
         "Eşik 0 → yanlış takip ve kayma ortaya çıkar",
@@ -1079,44 +1025,8 @@ deneyde tarafsız olmak için OpenCV'nin varsayılan değerini kullandık.
     x, y, g, h = resim_ekle(slayt, "kcf_esik.png", 0.6, 3.95, SLAYT_G - 1.2, 2.55)
     sekil_yazisi(slayt, 0.6, y + h + 0.0, SLAYT_G - 1.2, e.get("fig:kcfesik", ""), "Eşiğin metriklere etkisi")
 
-    # 17a) YENİ: ÖDÜNLEŞİMLER --------------------------------------------------
-    def sayiya(anahtar):
-        return float(s(anahtar).replace("−", "-").replace(",", "."))
-
-    slayt = yeni_slayt(sunum, "Ödünleşimler: doğruluk ve hız, kayıp ve yanlış yer", "Veri ve sonuçlar", f"""
-Sonuçları iki ödünleşimle özetleyebiliriz. Birincisi doğruluk ile hız. Soldaki
-grafik ortalama IoU'yu, ortadaki işlem hızını gösteriyor. CSRT artı Kalman en
-doğru yöntem, ama KCF ortalamada yaklaşık {s('ana/hizorani')} kat hızlı. Yani
-"en iyi izleyici" sorusunun cevabı uygulamaya bağlı: doğruluk önemliyse CSRT,
-işlem gücü çok kısıtlıysa ve hedef küçükse KCF. İkinci ödünleşim daha ince:
-kaybı bildirmek ile yanlış yeri izlemek arasında. KCF'nin eşiği sıkı: varsayılan
-eşikte track-loss yüzde {s('esik/05/loss')}, ama hiç yanlış takip yok. Eşiği
-sıfıra indirince track-loss yüzde {s('esik/00/loss')}'a iniyor, ama video başına
-{s('esik/00/yanlis')} kare yanlış takip ortaya çıkıyor. CSRT'nin gevşek eşiği de
-aynı bedeli kendi çekimimizde ödüyor: track-loss sıfır, ama hedefin görünmediği
-karelerin hepsinde "OK". Kayıp oranı tek başına iyi bir ölçüt değil.
-""")
-    yontem_adlari = ["CSRT", "CSRT+K", "KCF", "KCF+K"]
-    renkler = [TEAL, KOYU_TEAL, TURUNCU, ALTIN]
-    grafik_ekle(slayt, 0.5, 1.4, 4.3, 3.25, yontem_adlari,
-                [sayiya(f"ana/{k}/iou") for k in ("CSRT", "CSRTK", "KCF", "KCFK")],
-                "Ortalama IoU", renkler, bicim="0.000")
-    grafik_ekle(slayt, 4.9, 1.4, 4.3, 3.25, yontem_adlari,
-                [sayiya(f"ana/{k}/fps") for k in ("CSRT", "CSRTK", "KCF", "KCFK")],
-                "İşlem hızı (kare/s)", renkler, bicim="0")
-    sayi_karti(slayt, 9.45, 1.5, 3.35, 3.05, f"≈ {s('ana/hizorani')}×",
-               "KCF, CSRT'den ortalamada bu kadar hızlı", renk=TURUNCU)
-    panel_ekle(slayt, 0.6, 4.85, SLAYT_G - 1.2, 1.85)
-    metin_kutusu(slayt, 0.8, 4.92, SLAYT_G - 1.6, 0.5, ["Kayıp bildirmek ↔ yanlış yeri izlemek"],
-                 boyut=20, renk=TEAL, kalin=True)
-    metin_kutusu(slayt, 0.8, 5.42, SLAYT_G - 1.6, 1.3, [
-        f"KCF eşik 0,5: track-loss %{s('esik/05/loss')}, yanlış takip {s('esik/05/yanlis')}  →  "
-        f"eşik 0: track-loss %{s('esik/00/loss')}, yanlış takip {s('esik/00/yanlis')} kare/video",
-        f"CSRT, S4_cikis_07: track-loss %{s('video/S4cikis07/CSRT/loss')}, ama hedefin görünmediği "
-        f"{s('gt/S4cikis07/bos')} GT karesinin {s('video/S4cikis07/CSRT/yanliskare')}'inde \"OK\"",
-    ], boyut=18, madde=True, aralik=6)
-
     # 18) FİLTRELER A ----------------------------------------------------------
+    sunucu_ata("Dilan Bayrak")
     slayt = yeni_slayt(sunum, "Filtreler A: sistemin içindeki filtreler", "Filtreler", f"""
 Şimdi raporumuzun ana bölümüne geliyoruz: filtreler. İlk önemli nokta, biz hiç
 ön işleme eklemesek bile izleyicilerin içinde birçok filtre zaten çalışıyor.
@@ -1175,31 +1085,6 @@ oranı; birin altı bastırma, üstü vurgu demek.
     x, y, g, h = resim_ekle(slayt, "spektrum_orani.png", 6.4, 4.25, 6.6, 2.3)
     sekil_yazisi(slayt, 6.4, y + h, 6.6, e.get("fig:spektrum", ""), "Ölçülen spektrum oranı", boyut=13)
 
-    # 19a) YENİ: FREKANS UZAYINDA SEZGİ ----------------------------------------
-    slayt = yeni_slayt(sunum, "Frekans uzayında sezgi: alçak ve yüksek geçiren", "Filtreler", f"""
-Filtrelerin etkisini frekans uzayında görmek, sonuçları anlamayı kolaylaştırıyor.
-Her iki şekilde de satırlar üç farklı kare: normal bir OTB karesi, karanlık bir
-kare ve gürültülü sentetik kare. Sütunlar sırayla filtre öncesi ve sonrası
-görüntü ile bunların log genlik spektrumları; spektrumun merkezi düşük, kenarları
-yüksek frekanslar. Soldaki Gauss filtresi alçak geçiren: sonrası spektrumunda
-kenarlar kararıyor, yani ince doku ve kenar bilgisi siliniyor. Raporda
-hesapladığımız gibi 0,25 devir/piksel frekansında genlik {s('hesap/Hceyrek')} ile
-çarpılıyor. Sağdaki keskinleştirme ise tersini yapıyor: yüksek frekanslar
-güçleniyor, aynı frekansta kazanç {s('hesap/Uceyrek')}; ama gürültü ve sıkıştırma
-kırıntıları da güçleniyor. CSRT'nin HOG öznitelikleri tam bu yüksek frekans
-bilgisine dayandığı için bulanıklaştırma CSRT'nin isabetini düşürdü.
-""")
-    for i, (ad, baslik_, etiket) in enumerate([
-            ("gauss_ornekler.png", "Gauss (alçak geçiren): yüksek frekanslar bastırılır", "fig:gaussornek"),
-            ("keskin_ornekler.png", "Keskinleştirme (yüksek frekans vurgusu)", "fig:keskinornek")]):
-        x0 = 0.5 + i * 6.25
-        x, y, g, h = resim_ekle(slayt, ad, x0, 1.35, 6.05, 4.25)
-        sekil_yazisi(slayt, x0, y + h + 0.02, 6.05, e.get(etiket, ""), baslik_, boyut=14)
-    metin_kutusu(slayt, 0.6, 6.15, SLAYT_G - 1.2, 0.5, [
-        f"Spektrum: merkez düşük, kenarlar yüksek frekans  ·  "
-        f"G(0,25) = {s('hesap/Hceyrek')},  H(0,25) = {s('hesap/Uceyrek')}"],
-        boyut=18, renk=METIN_RENGI, hiza=PP_ALIGN.CENTER)
-
     # 20) FİLTRE SONUÇLARI VE TARAMA -------------------------------------------
     filtre_adlari = [("gauss", "Gauss"), ("medyan", "Medyan"), ("bilateral", "Bilateral"),
                      ("keskinlestirme", "Keskinleştirme"), ("clahe", "CLAHE")]
@@ -1222,7 +1107,7 @@ varsayılanı "yok" bıraktık.
     tablo_ekle(slayt, 0.6, 1.8, 6.4, ["Filtre", "CSRT", "KCF", "ms/kare"], satirlar,
                boyut=20, sutunlar=[2.3, 1.4, 1.4, 1.3], satir_yuksekligi=0.52)
     sekil_yazisi(slayt, 0.6, 1.25, 6.4, e.get("tab:filtregenel", ""),
-                 "Filtresize göre IoU farkı; 640×480 karede süre", tur="Tablo")
+                 "Filtresize göre ortalama IoU farkı ve 640×480 karede filtre süresi", tur="Tablo")
     metin_kutusu(slayt, 0.6, 5.1, 6.4, 1.7, [
         "Hiçbir filtre tutarlı iyileşme sağlamadı",
         "Bulanıklaştırma CSRT'nin isabetini düşürdü (HOG)",
@@ -1232,34 +1117,9 @@ varsayılanı "yok" bıraktık.
     sekil_yazisi(slayt, 7.2, y + h + 0.05, 5.8, e.get("fig:tarama", ""),
                  "Parametre taraması: Gauss σ ve CLAHE kırpma sınırı")
 
-    # 20a) YENİ: SENARYOLARA GÖRE BAŞARILI VE BAŞARISIZ ÖRNEK KARELER ---------
-    slayt = yeni_slayt(sunum, "Senaryolara göre başarılı ve başarısız örnek kareler", "Hata analizi", f"""
-Hata analizine geçmeden önce her senaryodan bir başarılı ve bir başarısız kareye
-bakalım; bu kareleri betik, Kalman'sız koşulardan otomatik seçti. Üst sırada
-başarılı kareler var: yeşil ground-truth kutusu ile kırmızı takip kutusu üst
-üste. Alt sırada başarısız kareler; altlarında hata türü yazıyor. S1'de
-{s('ornek/S1/kotuvideo')} videosunda KCF, kişinin pozu değişince erken kayıp
-bildiriyor. S2'de hızlı hareket eden yüzde KCF yine erken kaybediyor. S3'te
-hedef direğin arkasında tamamen kapanmışken CSRT'nin kutusu direğin kenarında
-kalıyor; bu bir kayma örneği. S4'teki başarısız kare kendi çekimimizden: kişi
-kadraj dışında, ama CSRT izlemeye devam ediyor; bunu birazdan ayrıntılı
-göstereceğiz. S5'te karanlık sahnede KCF kayıp bildiriyor. Genel örüntü: KCF
-kaybı söylüyor, CSRT'nin hataları sessiz.
-""")
-    senaryo_kisa = {"S1": "S1 Normal", "S2": "S2 Hızlı", "S3": "S3 Kapanma", "S4": "S4 Kadraj dışı",
-                    "S5": "S5 Kamera/ışık"}
-    sutun_g = 2.38
-    metin_kutusu(slayt, 0.6, 1.3, SLAYT_G - 1.2, 0.45,
-                 ["Üst sıra: başarılı kare  ·  alt sıra: başarısız kare  ·  yeşil: GT, kırmızı: takip"],
-                 boyut=18, renk=GRI)
-    for i, kod in enumerate(senaryo_kisa):
-        x0 = 0.6 + i * (sutun_g + 0.07)
-        metin_kutusu(slayt, x0, 1.78, sutun_g, 0.4, [senaryo_kisa[kod]], boyut=18, renk=TEAL,
-                     kalin=True, hiza=PP_ALIGN.CENTER)
-        resim_ekle(slayt, f"{kod}_basarili.png", x0, 2.22, sutun_g, 1.95)
-        resim_ekle(slayt, f"{kod}_basarisiz.png", x0, 4.25, sutun_g, 1.95)
-        metin_kutusu(slayt, x0, 6.22, sutun_g, 0.45, [s(f"ornek/{kod}/kotutur")], boyut=18,
-                     renk=KIRMIZI, kalin=True, hiza=PP_ALIGN.CENTER)
+    # 20a-e) OTB ÖRNEK VİDEOLARI: senaryo başına bir video, CSRT | KCF ------
+    for video, senaryo, dizi in sunum_videolari.OTB_VIDEOLARI:
+        otb_video_slayti(sunum, s, video, senaryo, dizi)
 
     # 21) HATA ANALİZİ: S4_cikis_07 --------------------------------------------
     slayt = yeni_slayt(sunum, "Hata analizi: kadraj dışındaki hedef", "Hata analizi", f"""
@@ -1386,6 +1246,7 @@ liste ve DOI bilgileri raporun Kaynaklar bölümünde var.
     ], boyut=19, madde=True, aralik=8)
 
     # 26) TEŞEKKÜRLER ----------------------------------------------------------
+    sunucu_ata("Erdem Uzal")
     slayt = yeni_slayt(sunum, None, "Sonuç", """
 Dinlediğiniz için teşekkür ederiz. Kodumuz, deney betiklerimiz ve raporumuz
 proje deposunda; bütün sonuçlar bu betiklerle yeniden üretilebiliyor. Raporda
@@ -1394,11 +1255,9 @@ Sorularınızı almaktan memnuniyet duyarız. Özellikle CSRT ile KCF arasındak
 seçim, filtrelerin neden işe yaramadığı ya da kendi çekimlerimizdeki yanlış
 takip hakkında sorularınız varsa ayrıntılı açıklayabiliriz.
 """)
-    zemin_boya(slayt, TEAL)
-    metin_kutusu(slayt, 0.5, 2.5, SLAYT_G - 1.0, 1.0, ["Teşekkürler"], boyut=54, renk=BEYAZ,
+    metin_kutusu(slayt, 0.5, 2.4, SLAYT_G - 1.0, 1.0, ["Teşekkürler"], boyut=48, renk=LACIVERT,
                  kalin=True, hiza=PP_ALIGN.CENTER)
-    metin_kutusu(slayt, 0.5, 3.65, SLAYT_G - 1.0, 0.8, ["Sorularınız?"], boyut=30, renk=ALTIN,
-                 hiza=PP_ALIGN.CENTER)
+    metin_kutusu(slayt, 0.5, 3.5, SLAYT_G - 1.0, 0.8, ["Sorularınız?"], boyut=32, hiza=PP_ALIGN.CENTER)
 
 
 # ---------------------------------------------------------------------------
@@ -1410,7 +1269,7 @@ def notlarin_suresi(sunum):
     sozcukler = []
     for slayt in sunum.slides:
         metin = slayt.notes_slide.notes_text_frame.text
-        metin = re.sub(r"\[Bölüm:[^\]]*\]", "", metin)
+        metin = re.sub(r"\[(Bölüm|Sunan):[^\]]*\]", "", metin)
         sozcukler.append(len(metin.split()))
     return sozcukler, sum(sozcukler) / KONUSMA_HIZI
 
@@ -1421,6 +1280,7 @@ def main():
     degerler = degerleri_oku()
     etiketler = etiketleri_oku()
     sunum_videolari.videolari_hazirla()  # yoksa üretir; yeniden üretmek: sunum_videolari.py --yenile
+    sunum_videolari.otb_videolarini_hazirla()
 
     sunum = Presentation()
     sunum.slide_width = Inches(SLAYT_G)
@@ -1429,13 +1289,18 @@ def main():
     ust_alt_bilgi_ekle(sunum)
     dosya_ozelliklerini_temizle(sunum)
     sunum.save(SUNUM_YOLU)
-    app_xml_duzelt(SUNUM_YOLU, len(sunum.slides), 2)
+    app_xml_duzelt(SUNUM_YOLU, len(sunum.slides), 2 + len(sunum_videolari.OTB_VIDEOLARI))
 
     sozcukler, dakika = notlarin_suresi(sunum)
     print(f"Sunum kaydedildi: {SUNUM_YOLU} ({len(sunum.slides)} slayt, "
           f"{os.path.getsize(SUNUM_YOLU) / 1e6:.1f} MB)")
     print(f"Konuşmacı notları: {sum(sozcukler)} sözcük, slayt başına {min(sozcukler)}-{max(sozcukler)}; "
           f"tahmini süre ≈ {dakika:.1f} dakika (dakikada {KONUSMA_HIZI} sözcük)")
+    # Sunucu başına slaytlar ve tahmini konuşma süresi
+    for ad in dict.fromkeys(SUNUCULAR):
+        sira = [i + 1 for i, s_ in enumerate(SUNUCULAR) if s_ == ad]
+        dk = sum(sozcukler[i - 1] for i in sira) / KONUSMA_HIZI
+        print(f"  {ad}: slayt {', '.join(map(str, sira))} ({len(sira)} slayt) ≈ {dk:.1f} dk")
 
 
 if __name__ == "__main__":

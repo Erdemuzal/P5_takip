@@ -275,14 +275,15 @@ Filtrelerin nasıl çalıştığı, neden denendiği ve ölçülen etkileri:
 
 ## Rapor ve sunum
 
-Asıl rapor LaTeX'tir (aşağıdaki bölüm). Sunum raporla aynı içeriktedir;
-görünümü ekipteki görsel referans sunuma benzetilmiştir (16:9, koyu teal ve
-hardal sarısı renkler, Segoe UI yazı tipi, teal panelli kapak, kart düzeni,
-koyu başlık satırlı tablolar, altta ders bilgisi ve "N / toplam"); 33 slayt,
-Türkçe konuşmacı notları ≈ 30 dk (+ canlı gösterim).
-13. ve 14. slaytlarda kendi çekimlerimizden iki gömülü demo videosu vardır
-(S4_cikis_06 CSRT; S4_cikis_07 CSRT ve KCF yan yana). Bu videoları
-`sunum_videolari.py` sistemin komut satırı moduyla üretir ve ffmpeg ile
+Asıl rapor LaTeX'tir (aşağıdaki bölüm). Sunum, raporla aynı içerik ve
+görünümdedir (16:9, beyaz zemin, lacivert başlıklar, Times New Roman, gri üst
+bilgi ve "N / toplam" numarası, rapor kapağı gibi kapak); 33 slayt, Türkçe
+konuşmacı notları ≈ 28 dk (+ canlı gösterim). Her slaytın sol üst köşesinde
+o slaytı sunan kişinin adı yazar; notlar "[Sunan: ...]" ile başlar.
+Gömülü videolar: 12–13. slaytta kendi çekimlerimiz (S4_cikis_06 CSRT;
+S4_cikis_07 CSRT ve KCF yan yana), 23–27. slaytta senaryo başına bir OTB
+videosu (Dancer2, Jumping, Jogging, Suv, CarDark; CSRT | KCF, ince beyaz GT
+kutusu). Bu videoları `sunum_videolari.py` sistemin komut satırı moduyla üretir ve ffmpeg ile
 PowerPoint uyumlu H.264'e kodlar (`ciktilar/sunum_videolari/`, GitHub'a
 yüklenmez); `sunum_olustur.py` eksikse otomatik üretir, yeniden üretmek için
 `python sunum_videolari.py --yenile`. ffmpeg PATH'te değilse kayıt
