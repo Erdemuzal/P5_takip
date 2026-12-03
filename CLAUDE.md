@@ -209,7 +209,7 @@ Senaryolar: S1 normal, S2 hızlı, S3 kapanma, S4 kadrajdan çıkma, S5 kamera/�
   kullanır. Sabit kod parametreleri (KCF eşiği 0,5, CSRT 0,035) metinde.
 - 33 slayt; notlar "[Sunan: Ad Soyad]" + "[Bölüm: ...]" ile başlar; betik
   sözcük sayısından toplam ve sunucu başına süreyi yazar (dakikada 115
-  sözcük → ≈ 28 dk). **Sunucular** (`sunucu_ata`, `SUNUCULAR`; adı sol üstte
+  sözcük → ≈ 31 dk). **Kısaltmalar** (`KISALTMALAR`, `kisaltmalari_ac`): her sunucu bloğunda (ardışık aynı ad) ilk kullanımda "KISALTMA (English expansion, Türkçe karşılığı)" eklenir, slayt metni ve notlar ayrı izlenir; başlıklar ("Baslik"), şekil yazıları ("Yazi"), çözümlü örnek panelleri ("Ornek"), tablolar ve şema kutuları atlanır; CSRT ile CSR-DCF tek grup; "CSRT+Kalman" ve "S4_cikis" gibi birleşik adlar atlanır; Türkçe ek ('nin) korunur. Yeni kısaltma eklenirse listeye yazılmalı. **Sunucular** (`sunucu_ata`, `SUNUCULAR`; adı sol üstte
   12 pt gri, kapak dahil). Kullanıcının onayladığı dengeli dağılım (süreler
   notlardan): Erdem Uzal 1–5 ve 33 (≈ 4,9 dk), İrem Çakır 6–9 yöntem, rota,
   hız, Kalman (≈ 3,7), Figen Yılmaz 10–13 arayüz, canlı gösterim, kendi

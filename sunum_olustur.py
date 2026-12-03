@@ -145,8 +145,9 @@ def metin_kutusu(slayt, sol, ust, genislik, yukseklik, satirlar, boyut=20, renk=
 
 def baslik_ekle(slayt, baslik):
     """Slayt başlığını lacivert, kalın ve 30 pt yazar."""
-    metin_kutusu(slayt, 0.6, 0.55, SLAYT_G - 1.2, 0.8, [baslik], boyut=30, renk=LACIVERT,
-                 kalin=True, dikey=MSO_ANCHOR.MIDDLE)
+    kutu = metin_kutusu(slayt, 0.6, 0.55, SLAYT_G - 1.2, 0.8, [baslik], boyut=30, renk=LACIVERT,
+                        kalin=True, dikey=MSO_ANCHOR.MIDDLE)
+    kutu.name = "Baslik"  # kısaltma açılımları başlıklara eklenmez (taşmasın)
 
 
 # Sunucular: slaytlar oluşturulurken sunucu_ata() ile o andaki sunucu belirlenir;
@@ -188,6 +189,7 @@ def resim_ekle(slayt, ad, sol, ust, genislik, yukseklik):
 def sekil_yazisi(slayt, sol, ust, genislik, etiket_no, metin, tur="Şekil", boyut=14):
     """Raporun biçiminde şekil/tablo yazısı: kalın "Şekil 8.2." + normal metin."""
     kutu = slayt.shapes.add_textbox(Inches(sol), Inches(ust), Inches(genislik), Inches(0.5))
+    kutu.name = "Yazi"  # şekil yazılarına kısaltma açılımı eklenmez (küçük punto, sıkışık)
     cerceve = kutu.text_frame
     cerceve.word_wrap = True
     paragraf = cerceve.paragraphs[0]
@@ -441,7 +443,7 @@ def otb_video_slayti(sunum, s, video, senaryo, dizi):
     yol = sunum_videolari.otb_video_yolu(video)
     sure, vg, vy, _ = sunum_videolari.video_bilgisi(yol)
     oran = vg / vy
-    yukseklik = 3.7
+    yukseklik = 3.3
     genislik = min(SLAYT_G - 1.0, yukseklik * oran)
     yukseklik = genislik / oran
     sol = (SLAYT_G - genislik) / 2
@@ -458,8 +460,110 @@ def otb_video_slayti(sunum, s, video, senaryo, dizi):
                boyut=18, sutunlar=[1.6, 1.3, 1.8, 1.4], satir_yuksekligi=0.4)
     maddeler = [f"Kareler {z['bas'] + 1}–{z['bit'] + 1} ({ondalik(sure)} s)"
                 + (" — videonun tamamı" if z["bas"] == 0 else ""),
-                "Video: OTB-100 veri seti (Wu vd.)"]
+                "Video ve GT: OTB-100 veri seti (Wu vd.)"]
     metin_kutusu(slayt, 7.3, ust - 0.02, 5.5, 1.3, maddeler, boyut=18, madde=True, aralik=6)
+
+
+# ---------------------------------------------------------------------------
+# Kısaltma açılımları: "KISALTMA (English expansion, Türkçe karşılığı)"
+# ---------------------------------------------------------------------------
+
+# (grup, düzenli ifade, açılım). Aynı gruptaki kısaltmalar (CSRT ve CSR-DCF)
+# birlikte sayılır: biri açıldıysa diğeri o blokta tekrar açılmaz.
+_CSR = ("Discriminative Correlation Filter with Channel and Spatial Reliability, "
+        "kanal ve uzamsal güvenilirlikli ayırt edici korelasyon filtresi")
+KISALTMALAR = [
+    ("ROI", r"ROI", "Region of Interest, ilgi bölgesi"),
+    ("KCF", r"KCF", "Kernelized Correlation Filter, çekirdekli korelasyon filtresi"),
+    ("CSR", r"CSR-DCF", _CSR),
+    ("CSR", r"CSRT", "OpenCV'deki CSR-DCF: " + _CSR),
+    ("MOSSE", r"MOSSE", "Minimum Output Sum of Squared Error, en küçük çıkış hata kareleri toplamı"),
+    ("CSK", r"CSK", "Circulant Structure with Kernels, çekirdekli dolaşımlı yapı"),
+    ("DSST", r"DSST", "Discriminative Scale Space Tracker, ayırt edici ölçek uzayı izleyicisi"),
+    ("HOG", r"HOG", "Histogram of Oriented Gradients, yönlü gradyan histogramı"),
+    ("PCA", r"PCA", "Principal Component Analysis, temel bileşen analizi"),
+    ("ADMM", r"ADMM", "Alternating Direction Method of Multipliers, çarpanların değişimli yön yöntemi"),
+    ("FFT", r"FFT", "Fast Fourier Transform, hızlı Fourier dönüşümü"),
+    ("PSR", r"PSR", "Peak-to-Sidelobe Ratio, tepe/yan lob oranı"),
+    ("NCC", r"NCC", "Normalized Cross-Correlation, normalize çapraz korelasyon"),
+    ("IoU", r"IoU", "Intersection over Union, kesişim/birleşim oranı"),
+    ("GT", r"GT", "Ground Truth, yer gerçekliği (elle etiketlenmiş doğru kutu)"),
+    ("OTB", r"OTB(?:-100)?", "Object Tracking Benchmark, nesne takibi karşılaştırma veri seti"),
+    ("FPS", r"FPS|fps", "Frames Per Second, saniyedeki kare sayısı"),
+    ("CLAHE", r"CLAHE", "Contrast Limited Adaptive Histogram Equalization, "
+                        "kontrast sınırlı uyarlamalı histogram eşitleme"),
+    ("AUC", r"AUC", "Area Under the Curve, eğri altındaki alan"),
+    ("CSV", r"CSV", "Comma-Separated Values, virgülle ayrılmış değerler"),
+    ("JPEG", r"JPEG", "Joint Photographic Experts Group, standart sıkıştırılmış görüntü biçimi"),
+    ("DOI", r"DOI", "Digital Object Identifier, sayısal nesne tanımlayıcısı"),
+]
+# Kısaltma; önünde harf/rakam/_/-/. yok; arkasında Türkçe ek ('nin, 'de ...) olabilir;
+# hemen ardından harf, rakam, "_" veya "+" gelmez (CSRT+Kalman, S4_cikis_07 gibi
+# birleşik adlar atlanır, açılım sonraki yalın kullanıma konur).
+_KISALTMA_DESENI = [(grup, re.compile(r"(?<![\w\-./])(" + desen + r")('[a-zçğıöşü]+)?(?![\w+])"), acilim)
+                    for grup, desen, acilim in KISALTMALAR]
+
+
+def _metni_ac(metin, acilmis):
+    """Metindeki, bu blokta henüz açılmamış kısaltmaların ilk geçişine açılım ekler."""
+    eklenen = []
+    while True:
+        ilk = None
+        for grup, desen, acilim in _KISALTMA_DESENI:
+            if grup in acilmis:
+                continue
+            m = desen.search(metin)
+            if m and (ilk is None or m.start() < ilk[0].start()):
+                ilk = (m, grup, acilim)
+        if ilk is None:
+            return metin, eklenen
+        m, grup, acilim = ilk
+        metin = metin[:m.end()] + f" ({acilim})" + metin[m.end():]
+        acilmis.add(grup)
+        eklenen.append(grup)
+
+
+def kisaltmalari_ac(sunum):
+    """Her sunucu bloğunda kısaltmaların ilk kullanımına açılım yazar (slayt ve not ayrı).
+
+    Bloklar SUNUCULAR'daki ardışık aynı adlardır; kapak dahil. Slaytta başlıklar,
+    tablolar ve şema kutuları atlanır (taşmasın diye); metin kutuları yukarıdan
+    aşağıya, soldan sağa okunur. Dönüş: {grup: [(slayt, "slayt"/"not"), ...]}.
+    """
+    from pptx.enum.shapes import MSO_SHAPE_TYPE
+
+    ilk_kullanim = {}
+    onceki = None
+    for sira, slayt in enumerate(sunum.slides, start=1):
+        if SUNUCULAR[sira - 1] != onceki:
+            onceki = SUNUCULAR[sira - 1]
+            slaytta, notta = set(), set()
+        kutular = [sh for sh in slayt.shapes
+                   if sh.shape_type == MSO_SHAPE_TYPE.TEXT_BOX and sh.name not in ("Baslik", "Yazi", "Ornek")
+                   and sh.text_frame.text.strip()]
+        kutular.sort(key=lambda sh: (round(sh.top / 91440, 1), sh.left))
+        for kutu in kutular:
+            for paragraf in kutu.text_frame.paragraphs:
+                for run in paragraf.runs:
+                    yeni, eklenen = _metni_ac(run.text, slaytta)
+                    if eklenen:
+                        run.text = yeni
+                        for grup in eklenen:
+                            ilk_kullanim.setdefault(grup, []).append((sira, "slayt"))
+        cerceve = slayt.notes_slide.notes_text_frame
+        satirlar = cerceve.text.split("\n")
+        degisti = False
+        for i, satir in enumerate(satirlar):
+            if satir.startswith(("[Sunan:", "[Bölüm:")):
+                continue  # etiket satırları olduğu gibi kalır
+            yeni, eklenen = _metni_ac(satir, notta)
+            if eklenen:
+                satirlar[i], degisti = yeni, True
+                for grup in eklenen:
+                    ilk_kullanim.setdefault(grup, []).append((sira, "not"))
+        if degisti:
+            cerceve.text = "\n".join(satirlar)
+    return ilk_kullanim
 
 
 def app_xml_duzelt(yol, slayt_sayisi, video_sayisi):
@@ -682,19 +786,20 @@ ağırlıkları ekledi; OpenCV'deki CSRT budur.
         "Yeni karede yanıt haritasının tepe noktası = hedefin yeni konumu",
         "Korelasyon Fourier uzayında eleman eleman çarpmadır → FFT ile kapalı çözüm",
     ], boyut=22, madde=True, aralik=10)
-    metin_kutusu(slayt, 0.8, 3.55, SLAYT_G - 1.6, 0.6,
+    metin_kutusu(slayt, 0.8, 3.4, SLAYT_G - 1.6, 0.6,
                  ["Ĥ* = (Ŷ ⊙ X̂*) / (X̂ ⊙ X̂* + λ)        (Ĥ: filtrenin Fourier dönüşümü)"],
                  boyut=22, renk=LACIVERT, hiza=PP_ALIGN.CENTER)
     for i, (ad, alt) in enumerate([("MOSSE (2010)", "tek kanal, gri ton"),
                                    ("KCF (2015)", "döngüsel yapı + çekirdek"),
                                    ("CSR-DCF (2017)", "uzamsal güvenilirlik maskesi")]):
         x = 1.3 + i * 3.85
-        kutu_ekle(slayt, x, 4.6, 3.0, 1.2, f"{ad}\n{alt}", boyut=20)
+        kutu_ekle(slayt, x, 4.15, 3.0, 1.2, f"{ad}\n{alt}", boyut=20)
         if i < 2:
-            ok_ekle(slayt, x + 3.0, 5.2, x + 3.85, 5.2)
-    metin_kutusu(slayt, 0.8, 6.0, SLAYT_G - 1.6, 0.5,
-                 ["Bolme vd. [2010]; Henriques vd. [2015]; Lukežič vd. [2017, 2018]"],
-                 boyut=16, renk=GRI, hiza=PP_ALIGN.CENTER)
+            ok_ekle(slayt, x + 3.0, 4.75, x + 3.85, 4.75)
+    metin_kutusu(slayt, 0.8, 5.5, SLAYT_G - 1.6, 1.45,
+                 ["MOSSE: Bolme vd. [2010] · KCF: Henriques vd. [2015] · "
+                  "CSR-DCF: Lukežič vd. [2017, 2018]"],
+                 boyut=18, renk=GRI, hiza=PP_ALIGN.CENTER)
 
     # 7) CSRT VE KCF: KURAM VE OPENCV ------------------------------------------
     slayt = yeni_slayt(sunum, "CSRT ve KCF: kuram ve OpenCV'nin gerçekte yaptığı", "Yöntem", f"""
@@ -715,11 +820,11 @@ eşiği olsa da kod aslında yine tepe değerini 0,035 ile karşılaştırıyor;
         ["Arama bölgesi", "hedefin 2 katı", "sabit şablon boyutu (200)"],
         ["Kayıp kararı", "tepe değer < 0,5 (sıkı)", "tepe değer < 0,035 (gevşek)"],
         ["Ölçek", "yok", "ayrı DSST tarzı filtre"],
-    ], boyut=19, sutunlar=[2.4, 4.0, 4.0], satir_yuksekligi=0.55)
-    metin_kutusu(slayt, 0.9, 5.3, SLAYT_G - 1.8, 1.3, [
-        "Ayrıntılar OpenCV opencv_contrib kaynak kodundan okundu [OpenCV, t.y.]",
-        "Parametre adı psr_threshold olsa da CSRT tepe değeri karşılaştırır",
-    ], boyut=19, madde=True, aralik=6)
+    ], boyut=19, sutunlar=[2.4, 4.0, 4.0], satir_yuksekligi=0.5)
+    metin_kutusu(slayt, 0.9, 4.8, SLAYT_G - 1.8, 2.15, [
+        "Öznitelikler: HOG, PCA ile sıkıştırılmış Color Names; ölçek: DSST tarzı filtre",
+        "Kaynak: opencv_contrib kodu [OpenCV, t.y.]; psr_threshold aslında tepe değerini karşılaştırır",
+    ], boyut=18, madde=True, aralik=4)
 
     # 8) ROTA, HIZ, TRACK-LOSS, SIÇRAMA ----------------------------------------
     slayt = yeni_slayt(sunum, "Rota, hız, takip kaybı ve sıçrama denetimi", "Yöntem", f"""
@@ -752,7 +857,7 @@ reddediliyor.
         f"Mesafe = √(({s('hesap/hdx')})² + ({s('hesap/hdy')})²) = {s('hesap/mesafe')} px",
         f"v = {s('hesap/mesafe')} × {s('hesap/fps')} = **{s('hesap/hiz')} piksel/s**",
         f"CSV'deki speed_px_s: {s('hesap/hizcsv')}",
-    ], boyut=20, aralik=10)
+    ], boyut=20, aralik=10).name = "Ornek"  # çözümlü örnek paneli: açılım eklenmez
 
     # 9) KALMAN VE YENİDEN TESPİT ----------------------------------------------
     slayt = yeni_slayt(sunum, "Kalman tahmini ve yeniden tespit", "Yöntem", f"""
@@ -945,7 +1050,7 @@ IoU'su {s('param/kaymaesik')}'nin altında kalan karelerin yüzdesi.
         f"|A∩B| = {s('hesap/kesw')} × {s('hesap/kesh')} = {s('hesap/kesisim')}",
         f"|A∪B| = {s('hesap/talan')} + {s('hesap/gtalan')} − {s('hesap/kesisim')} = {s('hesap/birlesim')}",
         f"IoU = **{s('hesap/iou')}**,  e = **{s('hesap/merkez')} px**",
-    ], boyut=19, aralik=8)
+    ], boyut=19, aralik=8).name = "Ornek"  # çözümlü örnek paneli: açılım eklenmez
 
     # 15) ANA SONUÇLAR ---------------------------------------------------------
     yontemler = [("CSRT", "CSRT"), ("CSRT+Kalman", "CSRTK"), ("KCF", "KCF"), ("KCF+Kalman", "KCFK")]
@@ -968,11 +1073,11 @@ tespit bazı videolarda izleyiciyi yanlış yerde başlatıyor. Hızlar tek bir
 """)
     tablo_ekle(slayt, 1.2, 1.8, SLAYT_G - 2.4,
                ["Yöntem", "IoU", "AUC", "Track-loss %", "Kayma %", "kare/s"], satirlar,
-               boyut=22, sutunlar=[3.0, 1.5, 1.5, 2.2, 2.0, 1.7], satir_yuksekligi=0.62)
+               boyut=22, sutunlar=[3.0, 1.5, 1.5, 2.2, 2.0, 1.7], satir_yuksekligi=0.55)
     sekil_yazisi(slayt, 1.0, 1.25, SLAYT_G - 2.0, e.get("tab:anagenel", ""),
                  f"Ana deney: {s('veri/toplam')} videonun ortalaması (Kalman'ın etkisi dahil)", tur="Tablo")
-    metin_kutusu(slayt, 1.2, 5.2, SLAYT_G - 2.4, 1.5, [
-        f"Doğrulukta CSRT+Kalman en iyi; KCF ortalamada yaklaşık {s('ana/hizorani')} kat hızlı",
+    metin_kutusu(slayt, 1.2, 4.75, SLAYT_G - 2.4, 2.2, [
+        f"Doğrulukta en iyisi Kalman'lı CSRT (en yüksek IoU ve AUC); KCF yaklaşık {s('ana/hizorani')} kat hızlı",
         "Kalman track-loss'u azaltır, ama kayma yüzdesini artırır",
     ], boyut=20, madde=True, aralik=8)
 
@@ -1069,7 +1174,7 @@ oranı; birin altı bastırma, üstü vurgu demek.
 """)
     tablo_ekle(slayt, 0.6, 1.55, 5.6, ["Filtre", "Türü"], [
         ["Gauss", "alçak geçiren"],
-        ["Medyan", "doğrusal olmayan, AG"],
+        ["Medyan", "doğrusal olmayan, alçak geçiren"],
         ["Bilateral", "kenar koruyan"],
         ["Keskinleştirme", "yüksek frekans vurgusu"],
         ["CLAHE", "yerel kontrast"],
@@ -1104,15 +1209,14 @@ kaybı önlemedi, gizledi; bunu hata analizinde göstereceğiz. Bu yüzden
 varsayılanı "yok" bıraktık.
 """)
     tablo_ekle(slayt, 0.6, 1.8, 6.4, ["Filtre", "CSRT", "KCF", "ms/kare"], satirlar,
-               boyut=20, sutunlar=[2.3, 1.4, 1.4, 1.3], satir_yuksekligi=0.52)
+               boyut=20, sutunlar=[2.3, 1.4, 1.4, 1.3], satir_yuksekligi=0.45)
     sekil_yazisi(slayt, 0.6, 1.25, 6.4, e.get("tab:filtregenel", ""),
                  "Filtresize göre ortalama IoU farkı ve 640×480 karede filtre süresi", tur="Tablo")
-    metin_kutusu(slayt, 0.6, 5.1, 6.4, 1.7, [
-        "Hiçbir filtre tutarlı iyileşme sağlamadı",
-        "Bulanıklaştırma CSRT'nin isabetini düşürdü (HOG)",
-        "Varsayılan: ön işleme yok",
-    ], boyut=19, madde=True, aralik=6)
-    x, y, g, h = resim_ekle(slayt, "iou_parametre.png", 7.2, 1.7, 5.8, 4.2)
+    metin_kutusu(slayt, 0.6, 4.6, SLAYT_G - 1.2, 2.35, [
+        "Hiçbir filtre (CLAHE dahil) IoU'yu tutarlı biçimde artırmadı",
+        "Bulanıklaştırma CSRT'nin isabetini düşürdü (HOG); KCF filtrelere neredeyse duyarsız",
+    ], boyut=18, madde=True, aralik=4)
+    x, y, g, h = resim_ekle(slayt, "iou_parametre.png", 7.2, 1.5, 5.8, 2.9)
     sekil_yazisi(slayt, 7.2, y + h + 0.05, 5.8, e.get("fig:tarama", ""),
                  "Parametre taraması: Gauss σ ve CLAHE kırpma sınırı")
 
@@ -1236,9 +1340,9 @@ OpenCV'nin gerçek davranışını ise opencv_contrib kaynak kodundan okuduk. Ta
 liste ve DOI bilgileri raporun Kaynaklar bölümünde var.
 """)
     metin_kutusu(slayt, 0.8, 1.55, SLAYT_G - 1.6, 5.4, [
-        "Bolme vd. [2010] — MOSSE, CVPR",
-        "Henriques vd. [2012, 2015] — CSK / KCF, ECCV, IEEE TPAMI",
-        "Lukežič vd. [2017, 2018] — CSR-DCF (CSRT), CVPR, IJCV",
+        "Bolme vd. [2010] — MOSSE",
+        "Henriques vd. [2012, 2015] — CSK / KCF",
+        "Lukežič vd. [2017, 2018] — CSR-DCF (CSRT)",
         "Danelljan vd. [2014a, 2014b]; van de Weijer vd. [2009] — DSST, Color Names",
         "Dalal ve Triggs [2005] — HOG;  Wu vd. [2013, 2015] — OTB",
         "Kalman [1960];  Lewis [1995] — NCC;  Tomasi ve Manduchi [1998] — bilateral",
@@ -1286,6 +1390,7 @@ def main():
     sunum.slide_width = Inches(SLAYT_G)
     sunum.slide_height = Inches(SLAYT_Y)
     slaytlari_olustur(sunum, degerler, etiketler)
+    acilanlar = kisaltmalari_ac(sunum)
     ust_alt_bilgi_ekle(sunum)
     dosya_ozelliklerini_temizle(sunum)
     sunum.save(SUNUM_YOLU)
@@ -1296,6 +1401,9 @@ def main():
           f"{os.path.getsize(SUNUM_YOLU) / 1e6:.1f} MB)")
     print(f"Konuşmacı notları: {sum(sozcukler)} sözcük, slayt başına {min(sozcukler)}-{max(sozcukler)}; "
           f"tahmini süre ≈ {dakika:.1f} dakika (dakikada {KONUSMA_HIZI} sözcük)")
+    # Kısaltmaların açıldığı slaytlar (her blokta ilk kullanım)
+    for grup, yerler in acilanlar.items():
+        print(f"  {grup}: " + ", ".join(f"{n}{'n' if tur == 'not' else ''}" for n, tur in yerler))
     # Sunucu başına slaytlar ve tahmini konuşma süresi
     for ad in dict.fromkeys(SUNUCULAR):
         sira = [i + 1 for i, s_ in enumerate(SUNUCULAR) if s_ == ad]

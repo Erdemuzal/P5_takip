@@ -278,7 +278,7 @@ Filtrelerin nasıl çalıştığı, neden denendiği ve ölçülen etkileri:
 Asıl rapor LaTeX'tir (aşağıdaki bölüm). Sunum, raporla aynı içerik ve
 görünümdedir (16:9, beyaz zemin, lacivert başlıklar, Times New Roman, gri üst
 bilgi ve "N / toplam" numarası, rapor kapağı gibi kapak); 33 slayt, Türkçe
-konuşmacı notları ≈ 28 dk (+ canlı gösterim). Her slaytın sol üst köşesinde
+konuşmacı notları ≈ 31 dk (+ canlı gösterim). Kısaltmalar her sunucunun bloğundaki ilk kullanımda "KISALTMA (English, Türkçe)" biçiminde açılır. Her slaytın sol üst köşesinde
 o slaytı sunan kişinin adı yazar; notlar "[Sunan: ...]" ile başlar.
 Gömülü videolar: 12–13. slaytta kendi çekimlerimiz (S4_cikis_06 CSRT;
 S4_cikis_07 CSRT ve KCF yan yana), 23–27. slaytta senaryo başına bir OTB
